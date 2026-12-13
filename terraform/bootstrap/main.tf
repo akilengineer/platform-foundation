@@ -12,7 +12,7 @@ resource "aws_s3_bucket" "terraform_state" {
   }
 }
 
-# 2. Enable Versioning
+# Enable Versioning
 resource "aws_s3_bucket_versioning" "terraform_state" {
   bucket = aws_s3_bucket.terraform_state.id
   versioning_configuration {
@@ -30,7 +30,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "terraform_state" 
   }
 }
 
-# 4. Block Public Access
+# Block Public Access
 resource "aws_s3_bucket_public_access_block" "terraform_state" {
   bucket = aws_s3_bucket.terraform_state.id
 
@@ -40,7 +40,7 @@ resource "aws_s3_bucket_public_access_block" "terraform_state" {
   restrict_public_buckets = true
 }
 
-# 5. Enforce Bucket Ownership
+# Enforce Bucket Ownership
 resource "aws_s3_bucket_ownership_controls" "terraform_state" {
   bucket = aws_s3_bucket.terraform_state.id
 
@@ -49,7 +49,7 @@ resource "aws_s3_bucket_ownership_controls" "terraform_state" {
   }
 }
 
-# 6. Enforce HTTPS-only Access
+# Enforce HTTPS-only Access
 resource "aws_s3_bucket_policy" "terraform_state" {
   bucket = aws_s3_bucket.terraform_state.id
 
@@ -82,4 +82,21 @@ resource "aws_s3_bucket_policy" "terraform_state" {
   depends_on = [
     aws_s3_bucket_public_access_block.terraform_state
   ]
+}
+
+# AWS Cost Budget
+resource "aws_budgets_budget" "cost_limit" {
+  budget_type  = "COST"
+  limit_amount = var.monthly_budget_limit
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  # Spending notification at 80%
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 80
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [var.budget_alert_email]
+  }
 }
