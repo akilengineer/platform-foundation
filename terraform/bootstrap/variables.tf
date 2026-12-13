@@ -12,5 +12,9 @@ variable "state_bucket_name" {
 variable "monthly_budget_limit" {
     description = "Monthly spend budget"
     type = number
-  
+}
+
+variable "budget_alert_email" {
+  description = "Email address receiving AWS budget notifications"
+  type        = string
 }
