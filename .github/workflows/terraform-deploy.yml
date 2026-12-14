@@ -57,6 +57,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      #troubleshooting for OIDC token request availability
+      - name: Verify GitHub OIDC availability
+        run: |
+          if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ] || [ -z "$ACTIONS_ID_TOKEN_REQUEST_TOKEN" ]; then
+            echo "OIDC token request unavailable"
+            exit 1
+          fi
+          echo "OIDC token request is available"
+
       # Authenticate to AWS using GitHub Actions OIDC.
       # No long-lived AWS access keys are stored in GitHub secrets.
       - name: Configure AWS credentials
