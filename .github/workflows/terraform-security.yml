@@ -37,7 +37,7 @@ jobs:
 
       # Initialize any plugins configured in .tflint.hcl.
       - name: Initialize TFLint
-        run: tflint --init
+        run: tflint --init --config "$(git rev-parse --show-toplevel)/.tflint.hcl"
 
       # Check Terraform files for potential errors and bad practices.
       - name: Run TFLint
