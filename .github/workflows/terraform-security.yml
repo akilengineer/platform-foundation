@@ -1,0 +1,51 @@
+---
+
+# Reusable Terraform security workflow.
+# Runs Terraform linting and infrastructure-as-code security scans.
+name: Terraform Security
+
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Terraform configuration directory
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    name: Terraform Security Scan
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+
+    steps:
+      # Retrieve the repository containing the Terraform configuration.
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Install TFLint for Terraform linting.
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@6e87008f9dd1fe3e34e66aca6c97b4a69f72a7f4
+
+      # Initialize any plugins configured in .tflint.hcl.
+      - name: Initialize TFLint
+        run: tflint --init
+
+      # Check Terraform files for potential errors and bad practices.
+      - name: Run TFLint
+        run: tflint --recursive
+
+      # Scan Terraform configuration for infrastructure misconfigurations.
+      - name: Run Trivy IaC scan
+        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: ${{ inputs.working_directory }}
+          exit-code: '1'
+          severity: HIGH,CRITICAL
