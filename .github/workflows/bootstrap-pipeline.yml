@@ -1,0 +1,106 @@
+
+# Bootstrap Terraform Pipeline.
+# Runs Terraform Validate, Security, Plan, and Apply in sequence.
+name: Bootstrap Terraform Pipeline
+
+# Automatically run when bootstrap-related changes reach main.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'foundation/bootstrap/terraform/**'
+      - '.github/workflows/bootstrap-pipeline.yml'
+      - '.github/workflows/terraform-validate.yml'
+      - '.github/workflows/terraform-security.yml'
+      - '.github/workflows/terraform-deploy.yml'
+      - '.tflint.hcl'
+
+  # Allow manual execution from the GitHub Actions UI.
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: "Select the stage to run"
+        required: true
+        type: choice
+        options:
+          - validate
+          - security
+          - plan
+          - deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terraform-bootstrap
+  cancel-in-progress: false
+
+jobs:
+
+  # TERRAFORM VALIDATION
+  validate:
+    name: Terraform Validate
+    if: |
+      github.event_name == 'push' ||
+      inputs.stage == 'validate' ||
+      inputs.stage == 'deploy'
+    uses: ./.github/workflows/terraform-validate.yml
+    with:
+      working_directory: ${{ vars.TERRAFORM_BOOTSTRAP_DIRECTORY }}
+      terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
+
+  # TERRAFORM SECURITY
+  security:
+    name: Terraform Security
+    if: |
+      github.event_name == 'push' ||
+      inputs.stage == 'security' ||
+      inputs.stage == 'deploy'
+    uses: ./.github/workflows/terraform-security.yml
+    with:
+      working_directory: ${{ vars.TERRAFORM_BOOTSTRAP_DIRECTORY }}
+
+  # TERRAFORM PLAN / APPLY
+  deploy:
+    name: Terraform Plan / Apply
+    needs:
+      - validate
+      - security
+
+    # Manual plan can run independently.
+    # Manual deploy and automatic runs require validation and security.
+    if: |
+      always() &&
+      (
+        github.event_name == 'push' ||
+        inputs.stage == 'plan' ||
+        inputs.stage == 'deploy'
+      ) &&
+      (
+        (
+          github.event_name != 'push' &&
+          inputs.stage == 'plan'
+        ) ||
+        (
+          needs.validate.result == 'success' &&
+          needs.security.result == 'success'
+        )
+      )
+
+    permissions:
+      contents: read
+      id-token: write
+
+    uses: ./.github/workflows/terraform-deploy.yml
+    with:
+      working_directory: ${{ vars.TERRAFORM_BOOTSTRAP_DIRECTORY }}
+      terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
+      aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      # Apply automatically after a push to main,
+      # or when the manual deploy stage is selected.
+      apply: ${{ github.event_name == 'push' || inputs.stage == 'deploy' }}
+
+    secrets:
+      AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
