@@ -1,4 +1,7 @@
 ---
+
+# Reusable Terraform Deployment workflow.
+# Runs Terraform Plan, Apply, and optionally requires manual approval for production deployments.
 name: Terraform Deploy
 
 on:
