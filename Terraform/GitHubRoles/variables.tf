@@ -45,3 +45,8 @@ variable "foundation_repository_id" {
   description = "Immutable GitHub repository ID"
   type        = string
 }
+
+variable "terraform_state_bucket" {
+  description = "S3 bucket used for Terraform remote state"
+  type        = string
+}
