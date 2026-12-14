@@ -1,7 +1,6 @@
-
 terraform {
   backend "s3" {
-    bucket       = "platform-foundation-tfstate-proj"
+    bucket       = "project-foundation-tfstate"
     key          = "platform-foundation/bootstrap/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
