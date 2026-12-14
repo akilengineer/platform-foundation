@@ -29,6 +29,7 @@ data "aws_iam_policy_document" "foundation_assume_role" {
 }
 
 
+
 # Application deployment role trust policies
 data "aws_iam_policy_document" "application_assume_role" {
   for_each = var.application
@@ -52,17 +53,13 @@ data "aws_iam_policy_document" "application_assume_role" {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
 
-      values = concat(
-        [
-          "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*"
-        ],
-        each.value.environment == null ? [] : [
-          "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:environment:${each.value.environment}"
-        ]
-      )
+      values = [
+        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*"
+      ]
     }
   }
 }
+
 
 
 # Foundation deployment role
