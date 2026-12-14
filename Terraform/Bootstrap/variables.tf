@@ -18,3 +18,8 @@ variable "budget_alert_email" {
   description = "Email address receiving AWS budget notifications"
   type        = string
 }
+
+variable "environment" {
+  type    = string
+  default = "project"
+}
