@@ -9,7 +9,7 @@ on:
     branches:
       - main
     paths:
-      - 'foundation/github-roles/terraform/**'
+      - 'terraform/github-roles/**'
       - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
