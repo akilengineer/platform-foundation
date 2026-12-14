@@ -1,0 +1,35 @@
+
+variable "aws_region" {
+  description = "AWS region for the GitHub roles infrastructure"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "github_org" {
+  description = "GitHub organization name"
+  type        = string
+}
+
+variable "github_oidc_provider_arn" {
+  description = "ARN of the GitHub Actions OIDC provider created by Bootstrap"
+  type        = string
+}
+
+variable "foundation_repository" {
+  description = "GitHub repository authorized to deploy Foundation infrastructure"
+  type        = string
+}
+
+variable "application" {
+  description = "Application repositories and their individual deployment role names"
+
+  type = map(object({
+    role_name = string
+  }))
+}
+
+variable "foundation_role_name" {
+  description = "Name of the Foundation deployment IAM role"
+  type        = string
+  default     = "github-foundation-deploy-role"
+}
