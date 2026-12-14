@@ -9,7 +9,7 @@ on:
     branches:
       - main
     paths:
-      - 'foundation/bootstrap/terraform/**'
+      - 'terraform/bootstrap/**'
       - '.github/workflows/bootstrap-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
