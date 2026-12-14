@@ -8,7 +8,7 @@ resource "aws_iam_openid_connect_provider" "github" {
   ]
 
   tags = {
-    Name        = "github-actions-oidc"
-    ManagedBy   = "Terraform"
+    Name      = "github-actions-oidc"
+    ManagedBy = "Terraform"
   }
 }
