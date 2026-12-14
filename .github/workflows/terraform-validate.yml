@@ -1,4 +1,5 @@
 ---
+
 # Reusable workflow for Terraform formatting and validation.
 # Called by terraform-pipeline.yml or other repositories.
 name: Terraform Validate
