@@ -41,7 +41,7 @@ jobs:
 
       # Check Terraform files for potential errors and bad practices.
       - name: Run TFLint
-        run: tflint --recursive
+        run: tflint --recursive --config "$(git rev-parse --show-toplevel)/.tflint.hcl"
 
       # Scan Terraform configuration for infrastructure misconfigurations.
       - name: Run Trivy IaC scan
