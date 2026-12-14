@@ -21,10 +21,12 @@ variable "foundation_repository" {
 }
 
 variable "application" {
-  description = "Application repositories and their individual deployment role names"
+  description = "Application repositories and their deployment role configuration"
 
   type = map(object({
-    role_name = string
+    role_name       = string
+    repository_id   = string
+    github_owner_id = string
   }))
 }
 
@@ -32,4 +34,14 @@ variable "foundation_role_name" {
   description = "Name of the Foundation deployment IAM role"
   type        = string
   default     = "github-foundation-deploy-role"
+}
+
+variable "github_owner_id" {
+  description = "Immutable GitHub owner ID"
+  type        = string
+}
+
+variable "foundation_repository_id" {
+  description = "Immutable GitHub repository ID"
+  type        = string
 }
