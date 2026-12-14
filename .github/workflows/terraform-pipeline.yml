@@ -1,11 +1,18 @@
+---
 
+# Reusable Terraform Pipeline workflow.
+# Runs Terraform Validate, Security, Plan, and Apply in sequence, can be triggered automatically or manually.
 name: Terraform Pipeline
 
+# Run the complete Terraform pipeline whenever changes reach main.
+# With main protected by PR requirements, this normally happens after a merge.
 on:
   push:
     branches:
       - main
 
+  # Allow manual execution from the GitHub Actions UI.
+  # The user selects one stage from a dropdown; no configuration needs to be typed.
   workflow_dispatch:
     inputs:
       stage:
@@ -18,6 +25,8 @@ on:
           - plan
           - deploy
 
+# Default permissions for jobs in this workflow.
+# Individual jobs can request additional permissions when required.
 permissions:
   contents: read
 
@@ -26,27 +35,61 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+
+  # TERRAFORM VALIDATION
+  # Runs when:
+  # - Changes are pushed to main.
+  # - The validate stage is selected manually.
+  # - The deploy stage is selected manually.
   validate:
     name: Terraform Validate
-    if: github.event_name == 'push' || inputs.stage == 'validate'
+    if: |
+      github.event_name == 'push' ||
+      inputs.stage == 'validate' ||
+      inputs.stage == 'deploy'
     uses: ./.github/workflows/terraform-validate.yml
     with:
-      working_directory: foundation/github-roles/terraform
-      terraform_version: "1.10.0"
+      working_directory: ${{ vars.TERRAFORM_WORKING_DIRECTORY }}
+      terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
 
+  # TERRAFORM SECURITY
+  # Runs when:
+  # - Changes are pushed to main.
+  # - The security stage is selected manually.
+  # - The deploy stage is selected manually.
   security:
     name: Terraform Security
-    if: github.event_name == 'push' || inputs.stage == 'security'
+    if: |
+      github.event_name == 'push' ||
+      inputs.stage == 'security' ||
+      inputs.stage == 'deploy'
     uses: ./.github/workflows/terraform-security.yml
     with:
-      working_directory: foundation/github-roles/terraform
+      working_directory: ${{ vars.TERRAFORM_WORKING_DIRECTORY }}
 
+  # TERRAFORM PLAN / APPLY
+  
+  # Depends on validation and security.
+  # The conditional below determines when this job is allowed to run.
   deploy:
     name: Terraform Plan / Apply
     needs:
       - validate
       - security
 
+    # Runs when:
+    # - The workflow was triggered by a push to main.
+    # - The plan stage was selected manually.
+    # - The deploy stage was selected manually.
+    #
+    # always() allows a manual plan to run even when validation
+    # and security were skipped.
+    #
+    # Manual plan:
+    # - Does not require validation or security to run.
+    #
+    # Manual deploy and push to main:
+    # - Require both validation and security to succeed.
     if: |
       always() &&
       (
@@ -55,24 +98,35 @@ jobs:
         inputs.stage == 'deploy'
       ) &&
       (
-        github.event_name != 'push' ||
+        (
+          github.event_name != 'push' &&
+          inputs.stage == 'plan'
+        ) ||
         (
           needs.validate.result == 'success' &&
           needs.security.result == 'success'
         )
       )
 
+    # Terraform deployment needs AWS OIDC authentication.
     permissions:
       contents: read
       id-token: write
-
     uses: ./.github/workflows/terraform-deploy.yml
 
     with:
-      working_directory: foundation/github-roles/terraform
-      terraform_version: "1.10.0"
-      aws_region: us-east-1
+      # Terraform configuration directory.
+      working_directory: ${{ vars.TERRAFORM_WORKING_DIRECTORY }}
+      terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
+      aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      # Apply only for:
+      # - Automatic runs after changes reach main.
+      # - Manual deploy selections.
+      #
+      # Manual plan selections only generate a Terraform plan.
       apply: ${{ github.event_name == 'push' || inputs.stage == 'deploy' }}
 
+    # Pass the existing AWS IAM role ARN to the reusable workflow.
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
