@@ -1,13 +1,13 @@
-# 1. S3 Bucket
+# S3 Bucket
 resource "aws_s3_bucket" "terraform_state" {
-  bucket = var.state_bucket_name
+  bucket = "${var.environment}-foundation-tfstate"
 
   lifecycle {
     prevent_destroy = true
   }
   tags = {
-    Name        = "platform-foundation-terraform-state"
-    Environment = "foundation"
+    Name      =  "terraform-state-s3"
+    Environment = var.environment
     ManagedBy   = "Terraform"
   }
 }
@@ -83,3 +83,7 @@ resource "aws_s3_bucket_policy" "terraform_state" {
     aws_s3_bucket_public_access_block.terraform_state
   ]
 }
+
+
+
+
