@@ -21,6 +21,7 @@ resource "aws_iam_role_policy" "foundation" {
         Condition = {
           StringLike = {
             "s3:prefix" = [
+              "platform-foundation/bootstrap/*",
               "platform-foundation/github-roles/*"
             ]
           }
@@ -41,6 +42,7 @@ resource "aws_iam_role_policy" "foundation" {
         Effect = "Allow"
         Action = [
           "iam:GetRole",
+          "iam:ListAttachedRolePolicies",
           "iam:CreateRole",
           "iam:DeleteRole",
           "iam:UpdateAssumeRolePolicy",
@@ -53,7 +55,46 @@ resource "aws_iam_role_policy" "foundation" {
           "iam:UntagRole"
         ]
         Resource = [
-          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-deploy-role"
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-deploy-role",
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.foundation_role_name}"
+        ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "application_s3_state" {
+  for_each = var.application
+
+  name = "${each.value.role_name}-state-policy"
+  role = aws_iam_role.application[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket"]
+        Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
+
+        Condition = {
+          StringLike = {
+            "s3:prefix" = ["${each.key}/*"]
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}/${each.key}/*"
         ]
       }
     ]
