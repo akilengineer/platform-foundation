@@ -1,0 +1,54 @@
+---
+
+# Reusable workflow for Terraform formatting and validation.
+# Called by terraform-pipeline.yml or other repositories.
+name: Terraform Validate
+
+on:
+  workflow_call:
+    inputs:
+      working_directory:
+        description: Terraform configuration directory
+        required: true
+        type: string
+      terraform_version:
+        description: Terraform CLI version
+        required: false
+        type: string
+        default: "1.10.0"
+
+jobs:
+  validate:
+    name: Validate Terraform
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    # Run Terraform commands from the supplied configuration directory.
+    defaults:
+      run:
+        working-directory: ${{ inputs.working_directory }}
+
+    steps:
+      # Retrieve the repository containing the Terraform configuration.
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      # Install the requested Terraform CLI version
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: ${{ inputs.terraform_version }}
+
+      # Verify Terraform formatting without modifying files.
+      - name: Terraform Format
+        run: terraform fmt -check -recursive
+
+      # Initialize providers without connecting to the remote backend.
+      # Validation does not require access to Terraform state.
+      - name: Terraform Init
+        run: terraform init -backend=false
+
+      # Check Terraform configuration for syntax and configuration errors.
+      - name: Terraform Validate
+        run: terraform validate
