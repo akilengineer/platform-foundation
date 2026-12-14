@@ -16,7 +16,7 @@ resource "aws_iam_role_policy" "foundation" {
           "s3:ListBucket"
         ]
         Resource = [
-          "arn:aws:s3:::platform-foundation-tfstate-proj"
+          "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
         Condition = {
           StringLike = {
@@ -34,7 +34,7 @@ resource "aws_iam_role_policy" "foundation" {
           "s3:DeleteObject"
         ]
         Resource = [
-          "arn:aws:s3:::platform-foundation-tfstate-proj/platform-foundation/github-roles/*"
+          "arn:aws:s3:::${var.terraform_state_bucket}/platform-foundation/github-roles/*"
         ]
       },
       {
