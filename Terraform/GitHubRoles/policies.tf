@@ -1,65 +1,61 @@
-data "aws_iam_policy_document" "foundation_permissions" {
-  statement {
-    sid    = "TerraformStateAccess"
-    effect = "Allow"
 
-    actions = [
-      "s3:ListBucket",
-      "s3:GetObject",
-      "s3:PutObject",
-      "s3:DeleteObject"
+data "aws_caller_identity" "current" {}
+
+# Foundation deployment role policy
+resource "aws_iam_role_policy" "foundation" {
+  name = "foundation-deployment-policy"
+  role = aws_iam_role.foundation.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = [
+          "arn:aws:s3:::platform-foundation-tfstate-proj"
+        ]
+        Condition = {
+          StringLike = {
+            "s3:prefix" = [
+              "platform-foundation/github-roles/*"
+            ]
+          }
+        }
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = [
+          "arn:aws:s3:::platform-foundation-tfstate-proj/platform-foundation/github-roles/*"
+        ]
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "iam:GetRole",
+          "iam:CreateRole",
+          "iam:DeleteRole",
+          "iam:UpdateAssumeRolePolicy",
+          "iam:PutRolePolicy",
+          "iam:GetRolePolicy",
+          "iam:DeleteRolePolicy",
+          "iam:ListRolePolicies",
+          "iam:ListRoleTags",
+          "iam:TagRole",
+          "iam:UntagRole"
+        ]
+        Resource = [
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-deploy-role"
+        ]
+      }
     ]
-
-    resources = ["*"]
-  }
-
-  statement {
-    sid    = "ManageFoundationIAM"
-    effect = "Allow"
-
-    actions = [
-      "iam:CreateRole",
-      "iam:UpdateRole",
-      "iam:DeleteRole",
-      "iam:GetRole",
-      "iam:PassRole",
-      "iam:PutRolePolicy",
-      "iam:DeleteRolePolicy",
-      "iam:AttachRolePolicy",
-      "iam:DetachRolePolicy",
-      "iam:GetRolePolicy",
-      "iam:ListAttachedRolePolicies",
-      "iam:TagRole",
-      "iam:UntagRole"
-    ]
-
-    resources = ["*"]
-  }
-}
-
-resource "aws_iam_role_policy" "foundation_permissions" {
-  name   = "foundation-terraform-permissions"
-  role   = aws_iam_role.foundation.id
-  policy = data.aws_iam_policy_document.foundation_permissions.json
-}
-
-data "aws_iam_policy_document" "application_permissions" {
-  statement {
-    sid    = "TerraformStateAccess"
-    effect = "Allow"
-
-    actions = [
-      "s3:ListBucket",
-      "s3:GetObject",
-      "s3:PutObject"
-    ]
-
-    resources = ["*"]
-  }
-}
-
-resource "aws_iam_role_policy" "application_permissions" {
-  name   = "application-terraform-permissions"
-  role   = aws_iam_role.application.id
-  policy = data.aws_iam_policy_document.application_permissions.json
+  })
 }
