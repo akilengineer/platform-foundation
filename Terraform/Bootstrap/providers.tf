@@ -7,10 +7,6 @@ terraform {
       version = "~> 6.0"
     }
   }
-
-  backend "local" {
-    path = "terraform.tfstate"
-  }
 }
 
 provider "aws" {
