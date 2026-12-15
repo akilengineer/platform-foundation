@@ -1,6 +1,7 @@
-
+---
 # GitHub Roles Terraform Pipeline.
 # Runs Terraform Validate, Security, Plan, and Apply in sequence.
+
 name: GitHub Roles Terraform Pipeline
 
 # Automatically run when GitHub roles-related changes reach main.
@@ -97,6 +98,9 @@ jobs:
       working_directory: ${{ vars.TERRAFORM_GITHUB_ROLES_DIRECTORY }}
       terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
       aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+
+      # This repository's Terraform variable file.
+      var_file: repository-config.tfvars
 
       # Apply automatically after a push to main,
       # or when the manual deploy stage is selected.
