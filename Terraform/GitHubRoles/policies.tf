@@ -85,6 +85,7 @@ resource "aws_iam_role_policy" "foundation" {
         Effect = "Allow"
 
         Action = [
+          "s3:GetBucketAcl",
           "s3:GetBucketVersioning",
           "s3:GetEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
