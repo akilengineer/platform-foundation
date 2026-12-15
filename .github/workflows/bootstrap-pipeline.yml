@@ -101,6 +101,9 @@ jobs:
       aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
       budget_alert_email: ${{ vars.BUDGET_ALERT_EMAIL }}
 
+      # This repository's Terraform variable file.
+      var_file: bootstrap.tfvars
+
       # Apply automatically after a push to main,
       # or when the manual deploy stage is selected.
       apply: ${{ github.event_name == 'push' || inputs.stage == 'deploy' }}
