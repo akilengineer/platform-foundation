@@ -1,3 +1,4 @@
+
 ---
 # GitHub Roles Terraform Pipeline.
 # Runs Terraform Validate, Security, Plan, and Apply in sequence.
@@ -7,6 +8,18 @@ name: GitHub Roles Terraform Pipeline
 # Automatically run when GitHub roles-related changes reach main.
 on:
   push:
+    branches:
+      - main
+    paths:
+      - 'terraform/github-roles/**'
+      - '.github/workflows/github-roles-pipeline.yml'
+      - '.github/workflows/terraform-validate.yml'
+      - '.github/workflows/terraform-security.yml'
+      - '.github/workflows/terraform-deploy.yml'
+      - '.tflint.hcl'
+
+  # Run validation and security checks when a PR targets main.
+  pull_request:
     branches:
       - main
     paths:
@@ -44,6 +57,7 @@ jobs:
     name: Terraform Validate
     if: |
       github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
       inputs.stage == 'validate' ||
       inputs.stage == 'deploy'
     uses: ./.github/workflows/terraform-validate.yml
@@ -56,6 +70,7 @@ jobs:
     name: Terraform Security
     if: |
       github.event_name == 'push' ||
+      github.event_name == 'pull_request' ||
       inputs.stage == 'security' ||
       inputs.stage == 'deploy'
     uses: ./.github/workflows/terraform-security.yml
