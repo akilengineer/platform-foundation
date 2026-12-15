@@ -11,6 +11,6 @@ variable "budget_alert_email" {
 
 variable "environment" {
   description = "Deployment environment used for resource naming and tagging."
-  type    = string
-  default = "project"
+  type        = string
+  default     = "project"
 }
