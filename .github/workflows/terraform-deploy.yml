@@ -114,6 +114,17 @@ jobs:
         working-directory: ${{ inputs.working_directory }}
         run: terraform init
 
+      - name: Inspect Bootstrap Terraform State
+        run: |
+          echo "=== Terraform State List ==="
+          terraform state list
+
+          echo "=== Bootstrap S3 Bucket State ==="
+          terraform state show aws_s3_bucket.terraform_state
+
+          echo "=== State Metadata ==="
+          terraform state pull | jq '{lineage, serial, terraform_version}'
+
       # Generate a saved execution plan.
       - name: Terraform Plan
         shell: bash
