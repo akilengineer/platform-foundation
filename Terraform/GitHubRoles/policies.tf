@@ -10,7 +10,7 @@ resource "aws_iam_role_policy" "foundation" {
     Version = "2012-10-17"
 
     Statement = [
-      # Allow access to Foundation Terraform state prefixes.
+      # Allow listing only Foundation Terraform state prefixes.
       {
         Effect = "Allow"
 
@@ -31,6 +31,40 @@ resource "aws_iam_role_policy" "foundation" {
           }
         }
       },
+
+      # Allow bucket-level checks without granting unrestricted object listing.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "s3:ListBucket"
+        ]
+
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}"
+        ]
+
+        Condition = {
+          Null = {
+            "s3:prefix" = "true"
+          }
+        }
+      },
+
+      # Allow reading the bucket's AWS region.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "s3:GetBucketLocation"
+        ]
+
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}"
+        ]
+      },
+
+      # Allow access to Foundation Terraform state objects.
       {
         Effect = "Allow"
 
@@ -128,6 +162,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
     Version = "2012-10-17"
 
     Statement = [
+      # Allow listing only this application's state prefix.
       {
         Effect = "Allow"
 
@@ -143,6 +178,36 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
+
+      # Allow bucket-level checks without unrestricted object listing.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "s3:ListBucket"
+        ]
+
+        Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
+
+        Condition = {
+          Null = {
+            "s3:prefix" = "true"
+          }
+        }
+      },
+
+      # Allow reading the bucket's AWS region.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "s3:GetBucketLocation"
+        ]
+
+        Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
+      },
+
+      # Allow access only to this application's state objects.
       {
         Effect = "Allow"
 
