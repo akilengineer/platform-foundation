@@ -31,6 +31,12 @@ on:
         type: boolean
         default: false
 
+      budget_alert_email:
+        description: Optional email address for AWS Budget alerts
+        required: false
+        type: string
+        default: ""
+
       var_file:
         description: Optional Terraform variable file
         required: false
@@ -107,22 +113,27 @@ jobs:
       - name: Terraform Init
         run: terraform init
 
-      # Generate a saved execution plan
+      # Generate a saved execution plan.
       - name: Terraform Plan
         shell: bash
         env:
           VAR_FILE: ${{ inputs.var_file }}
+          BUDGET_ALERT_EMAIL: ${{ inputs.budget_alert_email }}
         run: |
+          TF_ARGS=()
+
           if [ -n "$VAR_FILE" ]; then
-            terraform plan \
-              -input=false \
-              -var-file="$VAR_FILE" \
-              -out=tfplan
-          else
-            terraform plan \
-              -input=false \
-              -out=tfplan
+            TF_ARGS+=("-var-file=$VAR_FILE")
           fi
+
+          if [ -n "$BUDGET_ALERT_EMAIL" ]; then
+            TF_ARGS+=("-var=budget_alert_email=$BUDGET_ALERT_EMAIL")
+          fi
+
+          terraform plan \
+            -input=false \
+            "${TF_ARGS[@]}" \
+            -out=tfplan
 
       # Upload the saved plan for the apply job.
       - name: Upload Terraform Plan
@@ -157,8 +168,9 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
 
       # Authenticate to AWS after production environment approval.
+      # No long-lived AWS access keys are stored in GitHub secrets.
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c.  # v4
+        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ inputs.aws_region }}
