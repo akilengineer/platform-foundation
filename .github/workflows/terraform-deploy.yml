@@ -193,6 +193,17 @@ jobs:
           name: terraform-plan
           path: ${{ inputs.working_directory }}
 
+      # Approval immediately before applying the saved plan.
+      - name: Wait for deployment approval
+        uses: trstringer/manual-approval@v1
+        timeout-minutes: 360
+        with:
+          secret: ${{ github.token }}
+          approvers: ${{ vars.APPROVERS }}
+          minimum-approvals: 1
+          issue-title: "Terraform deployment approval"
+          issue-body: "Review the Terraform plan and comment approve or deny."
+
       # Apply the reviewed and approved saved plan
       - name: Terraform Apply
         run: terraform apply -auto-approve tfplan
