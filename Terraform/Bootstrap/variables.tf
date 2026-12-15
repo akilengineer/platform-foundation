@@ -4,18 +4,13 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
-variable "state_bucket_name" {
-  description = "Globally unique S3 bucket name for Terraform state"
-  type        = string
-}
-
-
 variable "budget_alert_email" {
   description = "Email address receiving AWS budget notifications"
   type        = string
 }
 
 variable "environment" {
+  description = "Deployment environment used for resource naming and tagging."
   type    = string
   default = "project"
 }
