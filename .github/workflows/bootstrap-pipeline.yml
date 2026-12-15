@@ -1,6 +1,8 @@
 
+---
 # Bootstrap Terraform Pipeline.
 # Runs Terraform Validate, Security, Plan, and Apply in sequence.
+
 name: Bootstrap Terraform Pipeline
 
 # Automatically run when bootstrap-related changes reach main.
@@ -97,6 +99,7 @@ jobs:
       working_directory: ${{ vars.TERRAFORM_BOOTSTRAP_DIRECTORY }}
       terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
       aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      budget_alert_email: ${{ vars.BUDGET_ALERT_EMAIL }}
 
       # Apply automatically after a push to main,
       # or when the manual deploy stage is selected.
