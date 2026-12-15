@@ -25,6 +25,7 @@ on:
     paths:
       - 'terraform/github-roles/**'
       - '.github/workflows/github-roles-pipeline.yml'
+      - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
       - '.github/workflows/terraform-deploy.yml'
