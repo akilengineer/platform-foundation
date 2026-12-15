@@ -54,7 +54,8 @@ resource "aws_iam_role_policy" "foundation" {
           "s3:GetBucketVersioning",
           "s3:GetEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
-          "s3:GetBucketOwnershipControls"
+          "s3:GetBucketOwnershipControls",
+          "s3:GetBucketPolicy"
         ]
 
         Resource = [
@@ -80,7 +81,8 @@ resource "aws_iam_role_policy" "foundation" {
         Effect = "Allow"
 
         Action = [
-          "budgets:ViewBudget"
+          "budgets:ViewBudget",
+          "budgets:ListTagsForResource"
         ]
 
         Resource = "*"
