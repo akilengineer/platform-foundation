@@ -49,7 +49,7 @@ jobs:
         with:
           scan-type: config
           scan-ref: ${{ inputs.working_directory }}
-          trivyignores: .trivyignore
+          trivyignores: ${{ github.workspace }}/.trivyignore
           exit-code: '1'
           severity: HIGH,CRITICAL
 
