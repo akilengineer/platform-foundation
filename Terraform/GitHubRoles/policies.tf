@@ -84,7 +84,7 @@ resource "aws_iam_role_policy" "foundation" {
       {
         Effect = "Allow"
 
-        Action = [,
+        Action = [
           "s3:GetBucketCORS",
           "s3:GetBucketWebsite",
           "s3:GetBucketVersioning",
