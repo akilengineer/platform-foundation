@@ -111,6 +111,7 @@ jobs:
 
       # Initialize Terraform and connect to the configured remote backend.
       - name: Terraform Init
+        working-directory: ${{ inputs.working_directory }}
         run: terraform init
 
       # Generate a saved execution plan.
