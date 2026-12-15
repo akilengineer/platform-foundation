@@ -84,14 +84,17 @@ resource "aws_iam_role_policy" "foundation" {
       {
         Effect = "Allow"
 
-        Action = [
-          "s3:GetBucketAcl",
+        Action = [,
           "s3:GetBucketCORS",
           "s3:GetBucketWebsite",
           "s3:GetBucketVersioning",
           "s3:GetBucketLocation",
           "s3:GetBucketPolicy",
+          "s3:GetBucketPolicyStatus",
           "s3:GetBucketTagging",
+          "s3:GetBucketLogging",
+          "s3:GetBucketRequestPayment",
+          "s3:GetAccelerateConfiguration",
           "s3:GetEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
           "s3:GetBucketOwnershipControls",
