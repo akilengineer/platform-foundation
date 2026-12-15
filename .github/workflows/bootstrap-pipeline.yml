@@ -45,6 +45,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: terraform-bootstrap
