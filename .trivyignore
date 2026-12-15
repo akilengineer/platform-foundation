@@ -1,0 +1,5 @@
+# Accepted exception: AWS-0132
+# The Terraform state bucket uses SSE-S3 (AES256), which encrypts data at rest.
+# Customer-managed KMS keys add recurring cost and are not required for this
+# personal, low-cost project.
+AWS-0132
