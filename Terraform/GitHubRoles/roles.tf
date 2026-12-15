@@ -1,4 +1,5 @@
 
+# Foundation deployment role trust policy
 data "aws_iam_policy_document" "foundation_assume_role" {
   statement {
     effect  = "Allow"
@@ -20,12 +21,16 @@ data "aws_iam_policy_document" "foundation_assume_role" {
       variable = "token.actions.githubusercontent.com:sub"
 
       values = [
-        "repo:${var.github_org}/${var.foundation_repository}:*"
+        "repo:${var.github_org}@${var.github_owner_id}/${var.foundation_repository}@${var.foundation_repository_id}:ref:refs/heads/*",
+        "repo:${var.github_org}@${var.github_owner_id}/${var.foundation_repository}@${var.foundation_repository_id}:environment:production"
       ]
     }
   }
 }
 
+
+
+# Application deployment role trust policies
 data "aws_iam_policy_document" "application_assume_role" {
   for_each = var.application
 
@@ -49,12 +54,15 @@ data "aws_iam_policy_document" "application_assume_role" {
       variable = "token.actions.githubusercontent.com:sub"
 
       values = [
-        "repo:${var.github_org}/${each.key}:*"
+        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*"
       ]
     }
   }
 }
 
+
+
+# Foundation deployment role
 resource "aws_iam_role" "foundation" {
   name               = var.foundation_role_name
   assume_role_policy = data.aws_iam_policy_document.foundation_assume_role.json
@@ -62,6 +70,8 @@ resource "aws_iam_role" "foundation" {
   tags = local.common_tags
 }
 
+
+# Application deployment roles
 resource "aws_iam_role" "application" {
   for_each = var.application
 

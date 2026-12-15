@@ -1,7 +1,7 @@
 # AWS Cost Budget
 resource "aws_budgets_budget" "cost_limit" {
   budget_type  = "COST"
-  limit_amount = var.monthly_budget_limit
+  limit_amount = 50
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 

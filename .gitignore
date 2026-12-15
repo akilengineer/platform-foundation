@@ -9,6 +9,8 @@ crash.*.log
 # Terraform variable files
 *.tfvars
 *.tfvars.json
+!Terraform/GitHubRoles/repository-config.tfvars
+!Terraform/Bootstrap/bootstrap.tfvars
 
 # Local overrides
 override.tf

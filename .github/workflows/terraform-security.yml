@@ -28,6 +28,8 @@ jobs:
       # Retrieve the repository containing the Terraform configuration.
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
 
       # Install TFLint for Terraform linting.
       - name: Setup TFLint
@@ -35,11 +37,11 @@ jobs:
 
       # Initialize any plugins configured in .tflint.hcl.
       - name: Initialize TFLint
-        run: tflint --init
+        run: tflint --init --config "$(git rev-parse --show-toplevel)/.tflint.hcl"
 
       # Check Terraform files for potential errors and bad practices.
       - name: Run TFLint
-        run: tflint --recursive
+        run: tflint --recursive --config "$(git rev-parse --show-toplevel)/.tflint.hcl"
 
       # Scan Terraform configuration for infrastructure misconfigurations.
       - name: Run Trivy IaC scan
