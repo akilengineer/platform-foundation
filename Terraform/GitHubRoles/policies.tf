@@ -10,14 +10,18 @@ resource "aws_iam_role_policy" "foundation" {
     Version = "2012-10-17"
 
     Statement = [
+      # Allow access to Foundation Terraform state prefixes.
       {
         Effect = "Allow"
+
         Action = [
           "s3:ListBucket"
         ]
+
         Resource = [
           "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
+
         Condition = {
           StringLike = {
             "s3:prefix" = [
@@ -29,17 +33,63 @@ resource "aws_iam_role_policy" "foundation" {
       },
       {
         Effect = "Allow"
+
         Action = [
           "s3:GetObject",
           "s3:PutObject",
           "s3:DeleteObject"
         ]
+
         Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}/platform-foundation/bootstrap/*",
           "arn:aws:s3:::${var.terraform_state_bucket}/platform-foundation/github-roles/*"
         ]
       },
+
+      # Allow reading the Terraform state bucket configuration.
       {
         Effect = "Allow"
+
+        Action = [
+          "s3:GetBucketVersioning",
+          "s3:GetEncryptionConfiguration",
+          "s3:GetBucketPublicAccessBlock",
+          "s3:GetBucketOwnershipControls"
+        ]
+
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}"
+        ]
+      },
+
+      # Allow reading the existing GitHub OIDC provider.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "iam:GetOpenIDConnectProvider"
+        ]
+
+        Resource = [
+          var.github_oidc_provider_arn
+        ]
+      },
+
+      # Allow reading the AWS Budget configuration.
+      {
+        Effect = "Allow"
+
+        Action = [
+          "budgets:ViewBudget"
+        ]
+
+        Resource = "*"
+      },
+
+      # Allow managing Foundation and application deployment roles.
+      {
+        Effect = "Allow"
+
         Action = [
           "iam:GetRole",
           "iam:ListAttachedRolePolicies",
@@ -54,6 +104,7 @@ resource "aws_iam_role_policy" "foundation" {
           "iam:TagRole",
           "iam:UntagRole"
         ]
+
         Resource = [
           "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-deploy-role",
           "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.foundation_role_name}"
@@ -63,6 +114,8 @@ resource "aws_iam_role_policy" "foundation" {
   })
 }
 
+# Application Terraform state permissions.
+# Each application can only access its own state prefix.
 resource "aws_iam_role_policy" "application_s3_state" {
   for_each = var.application
 
@@ -74,8 +127,12 @@ resource "aws_iam_role_policy" "application_s3_state" {
 
     Statement = [
       {
-        Effect   = "Allow"
-        Action   = ["s3:ListBucket"]
+        Effect = "Allow"
+
+        Action = [
+          "s3:ListBucket"
+        ]
+
         Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
 
         Condition = {
