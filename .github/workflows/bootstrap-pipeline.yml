@@ -1,4 +1,3 @@
-
 ---
 # Bootstrap Terraform Pipeline.
 # Runs Terraform Validate, Security, Plan, and Apply in sequence.
@@ -108,6 +107,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      issues: write
 
     uses: ./.github/workflows/terraform-deploy.yml
     with:
