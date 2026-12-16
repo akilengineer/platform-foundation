@@ -137,6 +137,13 @@ jobs:
       - name: Terraform Init
         run: terraform init -reconfigure -input=false
 
+      # Check access to the remote state bucket.
+      - name: Check Remote State Access
+        run: |
+          aws s3api head-object \
+            --bucket project-foundation-tfstate \
+            --key RockPaperScissors/terraform.tfstate
+
       # Diagnose the current Terraform workspace and state.
       - name: Diagnose Terraform State
         run: |
@@ -243,6 +250,13 @@ jobs:
       # Initialize the backend on the apply runner.
       - name: Terraform Init
         run: terraform init -reconfigure -input=false
+
+      # Check access to the remote state bucket.
+      - name: Check Remote State Access
+        run: |
+          aws s3api head-object \
+            --bucket project-foundation-tfstate \
+            --key RockPaperScissors/terraform.tfstate
 
       # Diagnose the current Terraform workspace and state.
       - name: Diagnose Terraform State
