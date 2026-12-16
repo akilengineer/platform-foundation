@@ -1,16 +1,13 @@
 
 data "aws_caller_identity" "current" {}
-
 # Foundation deployment role policy
 resource "aws_iam_role_policy" "foundation" {
   name = "foundation-deployment-policy"
   role = aws_iam_role.foundation.id
-
   policy = jsonencode({
     Version = "2012-10-17"
-
     Statement = [
-      # Allow listing only Foundation Terraform state prefixes.
+# Allow listing only Foundation Terraform state prefixes.
       {
         Effect = "Allow"
         Action = [
@@ -28,8 +25,7 @@ resource "aws_iam_role_policy" "foundation" {
           }
         }
       },
-
-      # Allow bucket-level checks without unrestricted object listing.
+# Allow bucket-level checks without unrestricted object listing.
       {
         Effect = "Allow"
         Action = [
@@ -44,8 +40,7 @@ resource "aws_iam_role_policy" "foundation" {
           }
         }
       },
-
-      # Allow reading the bucket's AWS region.
+# Allow reading the bucket's AWS region.
       {
         Effect = "Allow"
         Action = [
@@ -55,8 +50,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
       },
-
-      # Allow access to Foundation Terraform state objects.
+# Allow access to Foundation Terraform state objects.
       {
         Effect = "Allow"
         Action = [
@@ -69,8 +63,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}/platform-foundation/github-roles/*"
         ]
       },
-
-      # Allow reading the Terraform state bucket configuration.
+# Allow reading the Terraform state bucket configuration.
       {
         Effect = "Allow"
         Action = [
@@ -96,8 +89,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
       },
-
-      # Allow reading the existing GitHub OIDC provider.
+# Allow reading the existing GitHub OIDC provider.
       {
         Effect = "Allow"
         Action = [
@@ -107,8 +99,7 @@ resource "aws_iam_role_policy" "foundation" {
           var.oidc_provider_arn
         ]
       },
-
-      # Allow reading the AWS Budget configuration.
+# Allow reading the AWS Budget configuration.
       {
         Effect = "Allow"
         Action = [
@@ -117,8 +108,7 @@ resource "aws_iam_role_policy" "foundation" {
         ]
         Resource = "*"
       },
-
-      # Allow managing Foundation and application deployment roles.
+# Allow managing Foundation and application deployment roles.
       {
         Effect = "Allow"
         Action = [
@@ -143,20 +133,16 @@ resource "aws_iam_role_policy" "foundation" {
     ]
   })
 }
-
 # Application Terraform state permissions.
 # Each application can only access its own state prefix.
 resource "aws_iam_role_policy" "application_s3_state" {
   for_each = var.application
-
   name = "${each.value.role_name}-state-policy"
   role = aws_iam_role.application[each.key].id
-
   policy = jsonencode({
     Version = "2012-10-17"
-
     Statement = [
-      # Allow listing only this application's state prefix.
+# Allow listing only this application's state prefix.
       {
         Effect = "Allow"
         Action = [
@@ -169,8 +155,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
-
-      # Allow bucket-level checks without unrestricted object listing.
+# Allow bucket-level checks without unrestricted object listing.
       {
         Effect = "Allow"
         Action = [
@@ -183,8 +168,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
-
-      # Allow reading the bucket's AWS region.
+# Allow reading the bucket's AWS region.
       {
         Effect = "Allow"
         Action = [
@@ -192,8 +176,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
         ]
         Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
       },
-
-      # Allow access only to this application's state objects.
+# Allow access only to this application's state objects.
       {
         Effect = "Allow"
         Action = [
@@ -208,20 +191,16 @@ resource "aws_iam_role_policy" "application_s3_state" {
     ]
   })
 }
-
 # Application infrastructure permissions.
 # Each application receives permissions to provision its own website.
 resource "aws_iam_role_policy" "application_infrastructure" {
   for_each = var.application
-
   name = "${each.value.role_name}-infrastructure-policy"
   role = aws_iam_role.application[each.key].id
-
   policy = jsonencode({
     Version = "2012-10-17"
-
     Statement = [
-      # S3 bucket creation.
+# S3 bucket creation.
       {
         Effect = "Allow"
         Action = [
@@ -229,8 +208,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-
-      # Manage application website buckets.
+# Manage application website buckets.
       {
         Effect = "Allow"
         Action = [
@@ -250,6 +228,13 @@ resource "aws_iam_role_policy" "application_infrastructure" {
           "s3:GetBucketTagging",
           "s3:PutBucketTagging",
           "s3:GetBucketAcl",
+          "s3:GetBucketPolicyStatus",
+          "s3:GetBucketRequestPayment",
+          "s3:GetAccelerateConfiguration",
+          "s3:GetBucketObjectLockConfiguration",
+          "s3:GetBucketCORS",
+          "s3:PutBucketCORS",
+          "s3:DeleteBucketCORS",
           "s3:GetBucketWebsite",
           "s3:GetBucketLogging",
           "s3:GetLifecycleConfiguration",
@@ -257,12 +242,12 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:s3:::${lower(each.key)}*"
       },
-
-      # ACM certificate management in us-east-1.
+# ACM certificate management in us-east-1.
       {
         Effect = "Allow"
         Action = [
           "acm:RequestCertificate",
+          "acm:ListCertificates",
           "acm:DescribeCertificate",
           "acm:ListTagsForCertificate",
           "acm:AddTagsToCertificate",
@@ -271,8 +256,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-
-      # Route 53 hosted zone management.
+# Route 53 hosted zone management.
       {
         Effect = "Allow"
         Action = [
@@ -287,8 +271,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-
-      # Route 53 record management.
+# Route 53 record management.
       {
         Effect = "Allow"
         Action = [
@@ -296,8 +279,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:route53:::hostedzone/*"
       },
-
-      # Route 53 change status.
+# Route 53 change status.
       {
         Effect = "Allow"
         Action = [
@@ -305,8 +287,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:route53:::change/*"
       },
-
-      # CloudFront distribution management.
+# CloudFront distribution management.
       {
         Effect = "Allow"
         Action = [
@@ -318,12 +299,91 @@ resource "aws_iam_role_policy" "application_infrastructure" {
           "cloudfront:ListDistributions",
           "cloudfront:TagResource",
           "cloudfront:UntagResource",
-          "cloudfront:ListTagsForResource",
+          "cloudfront:ListTagsForResource"
+        ]
+        Resource = "*"
+      },
+
+      # CloudFront Origin Access Control creation.
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:CreateOriginAccessControl"
+        ]
+        Resource = "*"
+      },
+
+      # CloudFront Origin Access Control management.
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetOriginAccessControl",
+          "cloudfront:UpdateOriginAccessControl",
+          "cloudfront:DeleteOriginAccessControl"
+        ]
+        Resource = "arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:origin-access-control/*"
+      },
+
+      # Read CloudFront Origin Access Controls and cache policies.
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:ListOriginAccessControls",
+          "cloudfront:ListCachePolicies"
+        ]
+        Resource = "*"
+      },
+
+      # Read individual CloudFront cache policies.
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:GetCachePolicy"
+        ]
+        Resource = "*"
+      }
+    ]
+  })
+}
+
+
+# Website content deployment permissions.
+# These permissions are separate from infrastructure provisioning.
+resource "aws_iam_role_policy" "application_website_deployment" {
+  for_each = var.application
+
+  name = "${each.value.role_name}-website-deployment-policy"
+  role = aws_iam_role.application[each.key].id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      # Upload, update, list, and remove website content in this application's bucket.
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = "arn:aws:s3:::${lower(each.key)}*"
+      },
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "arn:aws:s3:::${lower(each.key)}*/*"
+      },
+      # Invalidate this application's CloudFront cache after website deployment.
+      {
+        Effect = "Allow"
+        Action = [
           "cloudfront:CreateInvalidation",
           "cloudfront:GetInvalidation",
           "cloudfront:ListInvalidations"
         ]
-        Resource = "*"
+        Resource = "arn:aws:cloudfront::${data.aws_caller_identity.current.account_id}:distribution/*"
       }
     ]
   })
