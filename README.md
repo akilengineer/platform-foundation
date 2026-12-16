@@ -62,6 +62,6 @@ platform-foundation/
 │       └── terraform-deploy.yml
 │
 ├── .tflint.hcl
-├── .yamllint
+├── .trivyignore
 └── README.md
 ```
