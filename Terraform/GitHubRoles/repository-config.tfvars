@@ -1,6 +1,4 @@
-
 github_org               = "akilengineer"
-github_oidc_provider_arn = "arn:aws:iam::087932636530:oidc-provider/token.actions.githubusercontent.com"
 terraform_state_bucket   = "project-foundation-tfstate"
 
 # Foundation repository
