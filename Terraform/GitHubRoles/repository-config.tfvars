@@ -11,6 +11,6 @@ application = {
   RockPaperScissors = {
     role_name       = "github-rps-deploy-role"
     github_owner_id = "108893749"
-    repository_id   = "097099498"
+    repository_id   = "1097099498"
   }
 }
