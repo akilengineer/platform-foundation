@@ -54,7 +54,8 @@ data "aws_iam_policy_document" "application_assume_role" {
       variable = "token.actions.githubusercontent.com:sub"
 
       values = [
-        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*"
+        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*",
+        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:environment:production"
       ]
     }
   }
