@@ -10,7 +10,7 @@ variable "github_org" {
   type        = string
 }
 
-variable "github_oidc_provider_arn" {
+variable "oidc_provider_arn" {
   description = "ARN of the GitHub Actions OIDC provider created by Bootstrap"
   type        = string
 }
