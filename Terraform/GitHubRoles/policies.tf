@@ -118,7 +118,7 @@ resource "aws_iam_role_policy" "foundation" {
         ]
 
         Resource = [
-          var.github_oidc_provider_arn
+          var.oidc_provider_arn
         ]
       },
 

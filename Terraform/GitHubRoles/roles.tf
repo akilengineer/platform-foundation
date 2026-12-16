@@ -7,7 +7,7 @@ data "aws_iam_policy_document" "foundation_assume_role" {
 
     principals {
       type        = "Federated"
-      identifiers = [var.github_oidc_provider_arn]
+      identifiers = [var.oidc_provider_arn]
     }
 
     condition {
@@ -40,7 +40,7 @@ data "aws_iam_policy_document" "application_assume_role" {
 
     principals {
       type        = "Federated"
-      identifiers = [var.github_oidc_provider_arn]
+      identifiers = [var.oidc_provider_arn]
     }
 
     condition {
