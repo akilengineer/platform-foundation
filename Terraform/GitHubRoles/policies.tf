@@ -220,6 +220,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
           "s3:PutEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
           "s3:PutBucketPublicAccessBlock",
+          "s3:GetReplicationConfiguration",
           "s3:GetBucketOwnershipControls",
           "s3:PutBucketOwnershipControls",
           "s3:GetBucketPolicy",
