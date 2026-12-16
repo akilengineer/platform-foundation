@@ -139,7 +139,7 @@ jobs:
           fi
 
           if [ -n "$OIDC_PROVIDER_ARN" ]; then
-            TF_ARGS+=("-var=github_oidc_provider_arn=$OIDC_PROVIDER_ARN")
+            TF_ARGS+=("-var=oidc_provider_arn=$OIDC_PROVIDER_ARN")
           fi
 
           terraform plan \
