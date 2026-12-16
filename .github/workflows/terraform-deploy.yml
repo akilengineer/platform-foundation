@@ -135,7 +135,7 @@ jobs:
 
       # Initialize Terraform and connect to the configured remote backend.
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -reconfigure -input=false
 
       # Diagnose the current Terraform workspace and state.
       - name: Diagnose Terraform State
@@ -242,7 +242,7 @@ jobs:
 
       # Initialize the backend on the apply runner.
       - name: Terraform Init
-        run: terraform init
+        run: terraform init -reconfigure -input=false
 
       # Diagnose the current Terraform workspace and state.
       - name: Diagnose Terraform State
