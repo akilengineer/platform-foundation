@@ -7,7 +7,7 @@ resource "aws_iam_role_policy" "foundation" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-# Allow listing only Foundation Terraform state prefixes.
+      # Allow listing only Foundation Terraform state prefixes.
       {
         Effect = "Allow"
         Action = [
@@ -25,7 +25,7 @@ resource "aws_iam_role_policy" "foundation" {
           }
         }
       },
-# Allow bucket-level checks without unrestricted object listing.
+      # Allow bucket-level checks without unrestricted object listing.
       {
         Effect = "Allow"
         Action = [
@@ -40,7 +40,7 @@ resource "aws_iam_role_policy" "foundation" {
           }
         }
       },
-# Allow reading the bucket's AWS region.
+      # Allow reading the bucket's AWS region.
       {
         Effect = "Allow"
         Action = [
@@ -50,7 +50,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
       },
-# Allow access to Foundation Terraform state objects.
+      # Allow access to Foundation Terraform state objects.
       {
         Effect = "Allow"
         Action = [
@@ -63,7 +63,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}/platform-foundation/github-roles/*"
         ]
       },
-# Allow reading the Terraform state bucket configuration.
+      # Allow reading the Terraform state bucket configuration.
       {
         Effect = "Allow"
         Action = [
@@ -89,7 +89,7 @@ resource "aws_iam_role_policy" "foundation" {
           "arn:aws:s3:::${var.terraform_state_bucket}"
         ]
       },
-# Allow reading the existing GitHub OIDC provider.
+      # Allow reading the existing GitHub OIDC provider.
       {
         Effect = "Allow"
         Action = [
@@ -99,7 +99,7 @@ resource "aws_iam_role_policy" "foundation" {
           var.oidc_provider_arn
         ]
       },
-# Allow reading the AWS Budget configuration.
+      # Allow reading the AWS Budget configuration.
       {
         Effect = "Allow"
         Action = [
@@ -108,7 +108,7 @@ resource "aws_iam_role_policy" "foundation" {
         ]
         Resource = "*"
       },
-# Allow managing Foundation and application deployment roles.
+      # Allow managing Foundation and application deployment roles.
       {
         Effect = "Allow"
         Action = [
@@ -137,12 +137,12 @@ resource "aws_iam_role_policy" "foundation" {
 # Each application can only access its own state prefix.
 resource "aws_iam_role_policy" "application_s3_state" {
   for_each = var.application
-  name = "${each.value.role_name}-state-policy"
-  role = aws_iam_role.application[each.key].id
+  name     = "${each.value.role_name}-state-policy"
+  role     = aws_iam_role.application[each.key].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-# Allow listing only this application's state prefix.
+      # Allow listing only this application's state prefix.
       {
         Effect = "Allow"
         Action = [
@@ -155,7 +155,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
-# Allow bucket-level checks without unrestricted object listing.
+      # Allow bucket-level checks without unrestricted object listing.
       {
         Effect = "Allow"
         Action = [
@@ -168,7 +168,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
-# Allow reading the bucket's AWS region.
+      # Allow reading the bucket's AWS region.
       {
         Effect = "Allow"
         Action = [
@@ -176,7 +176,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
         ]
         Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
       },
-# Allow access only to this application's state objects.
+      # Allow access only to this application's state objects.
       {
         Effect = "Allow"
         Action = [
@@ -195,12 +195,12 @@ resource "aws_iam_role_policy" "application_s3_state" {
 # Each application receives permissions to provision its own website.
 resource "aws_iam_role_policy" "application_infrastructure" {
   for_each = var.application
-  name = "${each.value.role_name}-infrastructure-policy"
-  role = aws_iam_role.application[each.key].id
+  name     = "${each.value.role_name}-infrastructure-policy"
+  role     = aws_iam_role.application[each.key].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-# S3 bucket creation.
+      # S3 bucket creation.
       {
         Effect = "Allow"
         Action = [
@@ -208,7 +208,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-# Manage application website buckets.
+      # Manage application website buckets.
       {
         Effect = "Allow"
         Action = [
@@ -242,7 +242,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:s3:::${lower(each.key)}*"
       },
-# ACM certificate management in us-east-1.
+      # ACM certificate management in us-east-1.
       {
         Effect = "Allow"
         Action = [
@@ -256,7 +256,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-# Route 53 hosted zone management.
+      # Route 53 hosted zone management.
       {
         Effect = "Allow"
         Action = [
@@ -271,7 +271,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "*"
       },
-# Route 53 record management.
+      # Route 53 record management.
       {
         Effect = "Allow"
         Action = [
@@ -279,7 +279,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:route53:::hostedzone/*"
       },
-# Route 53 change status.
+      # Route 53 change status.
       {
         Effect = "Allow"
         Action = [
@@ -287,7 +287,7 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         ]
         Resource = "arn:aws:route53:::change/*"
       },
-# CloudFront distribution management.
+      # CloudFront distribution management.
       {
         Effect = "Allow"
         Action = [
