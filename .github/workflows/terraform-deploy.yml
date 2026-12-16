@@ -135,7 +135,15 @@ jobs:
 
       # Initialize Terraform and connect to the configured remote backend.
       - name: Terraform Init
-        run: terraform init -reconfigure -input=false
+        run: |
+          echo "Backend configuration:"
+          cat backend.tf
+
+          echo "Initializing backend:"
+          terraform init -reconfigure -input=false
+
+          echo "Terraform metadata:"
+          cat .terraform/terraform.tfstate
 
       # Check access to the remote state bucket.
       - name: Check Remote State Access
