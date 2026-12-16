@@ -1,5 +1,5 @@
-github_org               = "akilengineer"
-terraform_state_bucket   = "project-foundation-tfstate"
+github_org             = "akilengineer"
+terraform_state_bucket = "project-foundation-tfstate"
 
 # Foundation repository
 foundation_repository    = "platform-foundation"
