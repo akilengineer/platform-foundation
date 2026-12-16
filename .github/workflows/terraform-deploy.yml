@@ -137,6 +137,18 @@ jobs:
       - name: Terraform Init
         run: terraform init
 
+      # Diagnose the current Terraform workspace and state.
+      - name: Diagnose Terraform State
+        run: |
+          echo "Workspace:"
+          terraform workspace show
+
+          echo "Backend state resources:"
+          terraform state list
+
+          echo "State metadata:"
+          terraform state pull | jq '{lineage, serial, terraform_version, resource_count: (.resources | length)}'
+
       # Generate a saved execution plan.
       - name: Terraform Plan
         shell: bash
