@@ -1,7 +1,8 @@
 # platform-foundation
+
 Repository for foundational AWS infrastructure.
 
-Overview
+## Overview
 
 The Platform Foundation repository provides reusable infrastructure foundations and deployment automation for managing AWS resources through Terraform and GitHub Actions.
 
@@ -9,40 +10,30 @@ The goal of this project is to establish a secure, modular, and maintainable fou
 
 Infrastructure provisioning is managed through Terraform, while GitHub Actions handles validation, security scanning, Terraform planning, and deployment.
 
-Architecture
+## Architecture
 
 The platform foundation is designed around the following components:
 
-AWS S3: Remote Terraform state storage.
+- **AWS S3:** Remote Terraform state storage.
+- **AWS IAM:** Identity and access management for infrastructure deployments.
+- **GitHub OIDC:** Keyless authentication between GitHub Actions and AWS.
+- **Terraform:** Infrastructure as Code.
+- **GitHub Actions:** CI/CD automation.
+- **AWS Budgets:** Cost monitoring and alerts.
 
-AWS IAM: Identity and access management for infrastructure deployments.
+## High-Level Workflow
 
-GitHub OIDC: Keyless authentication between GitHub Actions and AWS.
+1. Developers make infrastructure changes in a feature branch.
+2. GitHub Actions validates Terraform configuration.
+3. Security checks analyze the infrastructure configuration.
+4. Terraform generates an execution plan.
+5. Changes are reviewed before deployment.
+6. Approved changes are applied through GitHub Actions.
+7. Terraform state is maintained remotely in Amazon S3.
 
-Terraform: Infrastructure as Code.
+## Repository Structure
 
-GitHub Actions: CI/CD automation.
-
-AWS Budgets: Cost monitoring and alerts.
-
-High-Level Workflow
-
-Developers make infrastructure changes in a feature branch.
-
-GitHub Actions validates Terraform configuration.
-
-Security checks analyze the infrastructure configuration.
-
-Terraform generates an execution plan.
-
-Changes are reviewed before deployment.
-
-Approved changes are applied through GitHub Actions.
-
-Terraform state is maintained remotely in Amazon S3.
-
-Repository Structure
-
+```text
 platform-foundation/
 │
 ├── terraform/
@@ -73,3 +64,4 @@ platform-foundation/
 ├── .tflint.hcl
 ├── .yamllint
 └── README.md
+```
