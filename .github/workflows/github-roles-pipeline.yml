@@ -118,6 +118,9 @@ jobs:
       # This repository's Terraform variable file.
       var_file: repository-config.tfvars
 
+      # GitHub OIDC provider ARN supplied through repository variables.
+      oidc_provider_arn: ${{ vars.OIDC_PROVIDER_ARN }}
+
       # Apply automatically after a push to main,
       # or when the manual deploy stage is selected.
       apply: ${{ github.event_name == 'push' || inputs.stage == 'deploy' }}
