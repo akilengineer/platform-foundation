@@ -209,8 +209,8 @@ resource "aws_iam_role_policy" "application_s3_state" {
   })
 }
 
-# Application infrastructure permissions.
-# Each application receives permissions to provision its own website.
+# Application infrastructure and deployment permissions.
+# Each application receives permissions to provision and deploy its own website.
 resource "aws_iam_role_policy" "application_infrastructure" {
   for_each = var.application
 
@@ -246,9 +246,29 @@ resource "aws_iam_role_policy" "application_infrastructure" {
           "s3:GetBucketObjectLockConfiguration",
           "s3:GetBucketCORS",
           "s3:GetBucketWebsite",
-          "s3:GetBucketLogging",
+          "s3:GetBucketLogging"
         ]
         Resource = "arn:aws:s3:::${lower(each.key)}*"
+      },
+
+      # Allow listing application website buckets.
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = "arn:aws:s3:::${lower(each.key)}"
+      },
+
+      # Allow reading and deploying application website files.
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:DeleteObject"
+        ]
+        Resource = "arn:aws:s3:::${lower(each.key)}/*"
       },
 
       # ACM certificate management in us-east-1.
@@ -352,6 +372,17 @@ resource "aws_iam_role_policy" "application_infrastructure" {
         Effect = "Allow"
         Action = [
           "cloudfront:GetCachePolicy"
+        ]
+        Resource = "*"
+      },
+
+      # Allow invalidating application CloudFront caches.
+      {
+        Effect = "Allow"
+        Action = [
+          "cloudfront:CreateInvalidation",
+          "cloudfront:GetInvalidation",
+          "cloudfront:ListInvalidations"
         ]
         Resource = "*"
       }

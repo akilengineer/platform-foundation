@@ -10,7 +10,7 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/github-roles/**'
+      - 'terraform/GithubRoles/**'
       - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
@@ -22,14 +22,14 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/github-roles/**'
+      - 'terraform/GithubRoles/**'
       - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
       - '.github/workflows/terraform-deploy.yml'
       - '.tflint.hcl'
 
-  # Allow manual execution from the GitHub Actions UI.
+  # Allow manual execution from the GitHub Actions UI. 
   workflow_dispatch:
     inputs:
       stage:
