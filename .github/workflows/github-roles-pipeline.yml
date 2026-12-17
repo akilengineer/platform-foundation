@@ -10,7 +10,7 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/GithubRoles/**'
+      - 'Terraform/GitHubRoles/**'
       - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
@@ -22,7 +22,7 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/GithubRoles/**'
+      - 'Terraform/GitHubRoles/**'
       - '.github/workflows/github-roles-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
