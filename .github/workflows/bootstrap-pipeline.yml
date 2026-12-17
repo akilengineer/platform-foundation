@@ -10,7 +10,7 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/bootstrap/**'
+      - 'Terraform/Bootstrap/**'
       - '.github/workflows/bootstrap-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
@@ -22,7 +22,7 @@ on:
     branches:
       - main
     paths:
-      - 'terraform/bootstrap/**'
+      - 'Terraform/Bootstrap/**'
       - '.github/workflows/bootstrap-pipeline.yml'
       - '.github/workflows/terraform-validate.yml'
       - '.github/workflows/terraform-security.yml'
