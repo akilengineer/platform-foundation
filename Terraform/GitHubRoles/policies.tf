@@ -133,12 +133,15 @@ resource "aws_iam_role_policy" "foundation" {
     ]
   })
 }
+
 # Application Terraform state permissions.
 # Each application can only access its own state prefix.
 resource "aws_iam_role_policy" "application_s3_state" {
   for_each = var.application
-  name     = "${each.value.role_name}-state-policy"
-  role     = aws_iam_role.application[each.key].id
+
+  name = "${each.value.role_name}-state-policy"
+  role = aws_iam_role.application[each.key].id
+
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -151,10 +154,14 @@ resource "aws_iam_role_policy" "application_s3_state" {
         Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
         Condition = {
           StringLike = {
-            "s3:prefix" = ["${each.key}/*"]
+            "s3:prefix" = [
+              "${each.key}",
+              "${each.key}/*"
+            ]
           }
         }
       },
+
       # Allow bucket-level checks without unrestricted object listing.
       {
         Effect = "Allow"
@@ -168,6 +175,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
           }
         }
       },
+
       # Allow reading the bucket's AWS region.
       {
         Effect = "Allow"
@@ -176,6 +184,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
         ]
         Resource = "arn:aws:s3:::${var.terraform_state_bucket}"
       },
+
       # Allow access only to this application's state objects.
       {
         Effect = "Allow"
@@ -191,6 +200,7 @@ resource "aws_iam_role_policy" "application_s3_state" {
     ]
   })
 }
+
 # Application infrastructure permissions.
 # Each application receives permissions to provision its own website.
 resource "aws_iam_role_policy" "application_infrastructure" {
@@ -212,34 +222,20 @@ resource "aws_iam_role_policy" "application_infrastructure" {
       {
         Effect = "Allow"
         Action = [
-          "s3:DeleteBucket",
-          "s3:GetBucketLocation",
           "s3:GetBucketVersioning",
-          "s3:PutBucketVersioning",
-          "s3:GetEncryptionConfiguration",
-          "s3:PutEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
-          "s3:PutBucketPublicAccessBlock",
-          "s3:GetReplicationConfiguration",
           "s3:GetBucketOwnershipControls",
-          "s3:PutBucketOwnershipControls",
-          "s3:GetBucketPolicy",
           "s3:PutBucketPolicy",
           "s3:DeleteBucketPolicy",
           "s3:GetBucketTagging",
           "s3:PutBucketTagging",
           "s3:GetBucketAcl",
-          "s3:GetBucketPolicyStatus",
           "s3:GetBucketRequestPayment",
           "s3:GetAccelerateConfiguration",
           "s3:GetBucketObjectLockConfiguration",
           "s3:GetBucketCORS",
-          "s3:PutBucketCORS",
-          "s3:DeleteBucketCORS",
           "s3:GetBucketWebsite",
           "s3:GetBucketLogging",
-          "s3:GetLifecycleConfiguration",
-          "s3:ListBucket"
         ]
         Resource = "arn:aws:s3:::${lower(each.key)}*"
       },
@@ -365,7 +361,7 @@ resource "aws_iam_role_policy" "application_website_deployment" {
         Action = [
           "s3:ListBucket"
         ]
-        Resource = "arn:aws:s3:::${lower(each.key)}*"
+        Resource = "arn:aws:s3:::${lower(each.key)}"
       },
       {
         Effect = "Allow"
