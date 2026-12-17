@@ -60,6 +60,8 @@ platform-foundation/
 │       ├── terraform-validate.yml
 │       ├── terraform-security.yml
 │       └── terraform-deploy.yml
+│       └── bootstrap-pipeline-deploy.yml
+│       └── github-roles.yml
 │
 ├── .tflint.hcl
 ├── .trivyignore
