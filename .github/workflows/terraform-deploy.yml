@@ -161,7 +161,7 @@ jobs:
 
     # GitHub environment protection rules can require manual approval here.
     environment: production
-
+    
     permissions:
       contents: read
       id-token: write
@@ -176,6 +176,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      # Leaving in file as exmaple of troubleshooting OIDC claims during development.
       # # Testing the OIDC token with AWS STS(Uncomment if needed)
       # - name: Diagnose GitHub OIDC claims
       #   env:
@@ -192,6 +193,7 @@ jobs:
       #     PAYLOAD=$(printf '%s' "$PAYLOAD" | base64 -d 2>/dev/null)
 
       #     echo "$PAYLOAD" | jq '{sub, aud, repository, repository_id, repository_owner, repository_owner_id, ref}'    
+
 
       # Authenticate to AWS after production environment approval.
       # No long-lived AWS access keys are stored in GitHub secrets.
