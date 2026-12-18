@@ -220,55 +220,46 @@ resource "aws_iam_role_policy" "application_infrastructure" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      # S3 bucket creation.
+      # Create, refresh, update, and delete this application's website bucket.
+      # Terraform reads every bucket setting on refresh, so the Get actions are
+      # required even for settings the module does not configure.
       {
         Effect = "Allow"
         Action = [
-          "s3:CreateBucket"
-        ]
-        Resource = "*"
-      },
+          # Bucket lifecycle.
+          "s3:CreateBucket",
+          "s3:DeleteBucket",
+          "s3:ListBucket",
+          "s3:GetBucketLocation",
 
-      # Manage application website buckets.
-      {
-        Effect = "Allow"
-        Action = [
+          # Settings the InternalS3 module manages.
           "s3:GetBucketVersioning",
+          "s3:PutBucketVersioning",
+          "s3:GetEncryptionConfiguration",
+          "s3:PutEncryptionConfiguration",
           "s3:GetBucketPublicAccessBlock",
+          "s3:PutBucketPublicAccessBlock",
           "s3:GetBucketOwnershipControls",
+          "s3:PutBucketOwnershipControls",
+          "s3:GetBucketPolicy",
+          "s3:GetBucketPolicyStatus",
           "s3:PutBucketPolicy",
           "s3:DeleteBucketPolicy",
           "s3:GetBucketTagging",
           "s3:PutBucketTagging",
+
+          # Settings Terraform only reads during refresh.
           "s3:GetBucketAcl",
+          "s3:GetBucketCORS",
+          "s3:GetBucketWebsite",
+          "s3:GetBucketLogging",
           "s3:GetBucketRequestPayment",
           "s3:GetAccelerateConfiguration",
           "s3:GetBucketObjectLockConfiguration",
-          "s3:GetBucketCORS",
-          "s3:GetBucketWebsite",
-          "s3:GetBucketLogging"
+          "s3:GetLifecycleConfiguration",
+          "s3:GetReplicationConfiguration"
         ]
-        Resource = "arn:aws:s3:::${lower(each.key)}*"
-      },
-
-      # Allow listing application website buckets.
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:ListBucket"
-        ]
-        Resource = "arn:aws:s3:::${lower(each.key)}"
-      },
-
-      # Allow reading and deploying application website files.
-      {
-        Effect = "Allow"
-        Action = [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject"
-        ]
-        Resource = "arn:aws:s3:::${lower(each.key)}/*"
+        Resource = local.application_bucket_arns[each.key]
       },
 
       # ACM certificate management in us-east-1.
@@ -407,7 +398,7 @@ resource "aws_iam_role_policy" "application_website_deployment" {
         Action = [
           "s3:ListBucket"
         ]
-        Resource = "arn:aws:s3:::${lower(each.key)}"
+        Resource = local.application_bucket_arns[each.key]
       },
       {
         Effect = "Allow"
@@ -416,7 +407,7 @@ resource "aws_iam_role_policy" "application_website_deployment" {
           "s3:PutObject",
           "s3:DeleteObject"
         ]
-        Resource = "arn:aws:s3:::${lower(each.key)}*/ *"
+        Resource = "${local.application_bucket_arns[each.key]}/*"
       },
 
       # Invalidate this application's CloudFront cache after website deployment.
