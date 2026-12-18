@@ -49,11 +49,16 @@ on:
         type: string
         default: ""
 
-    # AWS IAM role used for GitHub OIDC authentication.
+    # AWS IAM roles used for GitHub OIDC authentication.
     secrets:
       AWS_ROLE_ARN:
-        description: AWS IAM role ARN for OIDC authentication
+        description: AWS IAM deploy role ARN, used by the apply job
         required: true
+      AWS_PLAN_ROLE_ARN:
+        description: >-
+          Read-only AWS IAM plan role ARN, used by the plan job. Optional:
+          when it is not set, the plan job uses AWS_ROLE_ARN.
+        required: false
 
 permissions:
   contents: read
@@ -99,10 +104,12 @@ jobs:
           
       # Authenticate to AWS using GitHub Actions OIDC.
       # No long-lived AWS access keys are stored in GitHub secrets.
+      # Uses the read-only plan role when the caller provides one, so plans
+      # can run from any branch without deploy access.
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN || secrets.AWS_ROLE_ARN }}
           aws-region: ${{ inputs.aws_region }}
 
       # Install the requested Terraform CLI version.
@@ -123,8 +130,16 @@ jobs:
           VAR_FILE: ${{ inputs.var_file }}
           BUDGET_ALERT_EMAIL: ${{ inputs.budget_alert_email }}
           OIDC_PROVIDER_ARN: ${{ inputs.oidc_provider_arn }}
+          USES_PLAN_ROLE: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
         run: |
           TF_ARGS=()
+
+          # The read-only plan role cannot write the state lock file.
+          # Skipping the lock is safe for a plan: it never writes state, and
+          # the apply job still takes the lock before changing anything.
+          if [ "$USES_PLAN_ROLE" = "true" ]; then
+            TF_ARGS+=("-lock=false")
+          fi
 
           if [ -n "$VAR_FILE" ]; then
             TF_ARGS+=("-var-file=$VAR_FILE")
