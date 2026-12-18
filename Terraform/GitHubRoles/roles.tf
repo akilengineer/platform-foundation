@@ -17,11 +17,13 @@ data "aws_iam_policy_document" "foundation_assume_role" {
     }
 
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
 
+      # Only the apply job, which runs in the production environment, uses
+      # this role. Each repository's production environment must allow only
+      # the main branch. Plans use the read-only plan role (plan-roles.tf).
       values = [
-        "repo:${var.github_org}@${var.github_owner_id}/${var.foundation_repository}@${var.foundation_repository_id}:ref:refs/heads/*",
         "repo:${var.github_org}@${var.github_owner_id}/${var.foundation_repository}@${var.foundation_repository_id}:environment:production"
       ]
     }
@@ -50,11 +52,13 @@ data "aws_iam_policy_document" "application_assume_role" {
     }
 
     condition {
-      test     = "StringLike"
+      test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
 
+      # Only the apply job, which runs in the production environment, uses
+      # this role. Each repository's production environment must allow only
+      # the main branch. Plans use the read-only plan role (plan-roles.tf).
       values = [
-        "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:ref:refs/heads/*",
         "repo:${var.github_org}@${each.value.github_owner_id}/${each.key}@${each.value.repository_id}:environment:production"
       ]
     }
