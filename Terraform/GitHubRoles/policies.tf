@@ -116,7 +116,8 @@ resource "aws_iam_role_policy" "foundation" {
         Resource = "*"
       },
 
-      # Allow managing Foundation and application deployment roles.
+      # Allow managing the Foundation role and the application deploy and
+      # read-only plan roles.
       {
         Effect = "Allow"
         Action = [
@@ -135,6 +136,7 @@ resource "aws_iam_role_policy" "foundation" {
         ]
         Resource = [
           "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-deploy-role",
+          "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/github-*-plan-role",
           "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${var.foundation_role_name}"
         ]
       }
