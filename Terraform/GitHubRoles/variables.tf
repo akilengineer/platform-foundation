@@ -28,6 +28,13 @@ variable "application" {
     repository_id   = string
     github_owner_id = string
   }))
+
+  # The plan role name is derived from the deploy role name, and the
+  # Foundation role can only manage roles named github-*-deploy-role.
+  validation {
+    condition     = alltrue([for app in values(var.application) : can(regex("^github-.+-deploy-role$", app.role_name))])
+    error_message = "Each application role_name must look like github-<name>-deploy-role."
+  }
 }
 
 variable "foundation_role_name" {
@@ -49,4 +56,10 @@ variable "foundation_repository_id" {
 variable "terraform_state_bucket" {
   description = "S3 bucket used for Terraform remote state"
   type        = string
+}
+
+variable "foundation_plan_role_name" {
+  description = "Name of the Foundation read-only plan IAM role"
+  type        = string
+  default     = "github-foundation-plan-role"
 }
