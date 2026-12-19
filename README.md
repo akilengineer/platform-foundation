@@ -114,16 +114,6 @@ Guest authentication is appropriate for this single-user proof of concept, but a
 
 Backstage uses a plugin-based architecture. The backend entry point registers the plugins responsible for providing the functionality used by the portal.
 
-Some of the plugins enabled in this project include:
-
-| Plugin | Purpose |
-|---|---|
-| `plugin-catalog-backend` | Provides Software Catalog functionality |
-| `plugin-scaffolder-backend` | Executes software template workflows |
-| `plugin-scaffolder-backend-module-github` | Provides GitHub publishing actions |
-| `plugin-auth-backend-module-guest-provider` | Enables guest authentication |
-| `plugin-permission-backend-module-allow-all-policy` | Allows requests without permission restrictions |
-
 One particularly important plugin is `plugin-scaffolder-backend-module-github`.
 
 It provides the `publish:github:pull-request` action used by the static website template.
