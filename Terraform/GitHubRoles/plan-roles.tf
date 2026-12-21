@@ -192,7 +192,9 @@ resource "aws_iam_role_policy" "application_plan" {
           StringLike = {
             "s3:prefix" = [
               each.key,
-              "${each.key}/*"
+              "${each.key}/*",
+              lower(each.key),
+              "${lower(each.key)}/*"
             ]
           }
         }
@@ -215,9 +217,12 @@ resource "aws_iam_role_policy" "application_plan" {
 
       # Read this application's state file. No write: plans run with -lock=false.
       {
-        Effect   = "Allow"
-        Action   = ["s3:GetObject"]
-        Resource = "arn:aws:s3:::${var.terraform_state_bucket}/${each.key}/*"
+        Effect = "Allow"
+        Action = ["s3:GetObject"]
+        Resource = [
+          "arn:aws:s3:::${var.terraform_state_bucket}/${each.key}/*",
+          "arn:aws:s3:::${var.terraform_state_bucket}/${lower(each.key)}/*"
+        ]
       },
 
       # Read this application's website bucket settings (not its objects).
