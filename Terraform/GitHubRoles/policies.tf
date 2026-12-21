@@ -166,7 +166,9 @@ resource "aws_iam_role_policy" "application_s3_state" {
           StringLike = {
             "s3:prefix" = [
               each.key,
-              "${each.key}/*"
+              "${each.key}/*",
+              lower(each.key),
+              "${lower(each.key)}/*"
             ]
           }
         }
@@ -204,7 +206,8 @@ resource "aws_iam_role_policy" "application_s3_state" {
           "s3:DeleteObject"
         ]
         Resource = [
-          "arn:aws:s3:::${var.terraform_state_bucket}/${each.key}/*"
+          "arn:aws:s3:::${var.terraform_state_bucket}/${each.key}/*",
+          "arn:aws:s3:::${var.terraform_state_bucket}/${lower(each.key)}/*"
         ]
       }
     ]
