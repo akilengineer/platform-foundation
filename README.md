@@ -261,6 +261,12 @@ Some onboarding steps are still manual. For a new application, the platform's Gi
 
 The `production` environment must have a required reviewer and allow only the `main` branch. This is the only approval before Terraform applies changes.
 
+The repository must also have a `PLAN_ENCRYPTION_KEY` secret, passed to the shared deploy workflow. It encrypts the saved Terraform plan between the plan and apply jobs. To create one:
+
+```bash
+openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <owner>/<repository>
+```
+
 A future improvement would be to extend the Scaffolder template to automate more of these onboarding steps.
 
 For a production implementation, authentication, permissions, secrets management, and Backstage hosting would also need to be strengthened.```

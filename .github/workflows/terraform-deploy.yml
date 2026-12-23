@@ -60,9 +60,7 @@ on:
       PLAN_ENCRYPTION_KEY:
         description: >-
           Key used to encrypt the saved plan between the plan and apply jobs.
-          Optional for now: when it is not set, the plan is uploaded
-          unencrypted and the run shows a warning.
-        required: false
+        required: true
 
 permissions:
   contents: read
@@ -73,6 +71,7 @@ jobs:
   terraform-plan:
     name: Terraform Plan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     permissions:
       contents: read
@@ -168,8 +167,8 @@ jobs:
           PLAN_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
         run: |
           if [ -z "$PLAN_KEY" ]; then
-            echo "::warning::PLAN_ENCRYPTION_KEY is not set, so the plan is uploaded unencrypted."
-            exit 0
+            echo "::error::PLAN_ENCRYPTION_KEY is empty. Add it to this repository's secrets."
+            exit 1
           fi
 
           printf '%s' "$PLAN_KEY" | gpg --batch --pinentry-mode loopback \
@@ -177,14 +176,12 @@ jobs:
             --output tfplan.gpg tfplan
           rm tfplan
 
-      # Upload the saved plan for the apply job. Only one of these files exists.
+      # Upload only the encrypted plan for the apply job.
       - name: Upload Terraform Plan
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: terraform-plan
-          path: |
-            ${{ inputs.working_directory }}/tfplan.gpg
-            ${{ inputs.working_directory }}/tfplan
+          path: ${{ inputs.working_directory }}/tfplan.gpg
           retention-days: 1
           if-no-files-found: error
 
@@ -192,6 +189,10 @@ jobs:
   terraform-apply:
     name: Terraform Apply
     runs-on: ubuntu-latest
+
+    # Generous, because stopping an apply partway can leave a state lock.
+    # Time spent waiting for approval does not count.
+    timeout-minutes: 60
     if: inputs.apply
     needs: terraform-plan
 
@@ -242,10 +243,6 @@ jobs:
         env:
           PLAN_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
         run: |
-          if [ -z "$PLAN_KEY" ]; then
-            exit 0
-          fi
-
           printf '%s' "$PLAN_KEY" | gpg --batch --pinentry-mode loopback \
             --passphrase-fd 0 --decrypt --output tfplan tfplan.gpg
 
