@@ -63,7 +63,6 @@ on:
 permissions:
   contents: read
   id-token: write
-  issues: write
 
 jobs:
   # Generate and upload a Terraform execution plan.
@@ -180,7 +179,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-      issues: write
 
     defaults:
       run:
@@ -190,25 +188,6 @@ jobs:
       # Retrieve the same repository revision used to generate the plan.
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-
-      # Leaving in file as exmaple of troubleshooting OIDC claims during development.
-      # # Testing the OIDC token with AWS STS(Uncomment if needed)
-      # - name: Diagnose GitHub OIDC claims
-      #   env:
-      #     ACTIONS_ID_TOKEN_REQUEST_URL: ${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-      #     ACTIONS_ID_TOKEN_REQUEST_TOKEN: ${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
-      #   run: |
-      #     TOKEN_RESPONSE=$(curl -sS \
-      #       -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-      #       "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com")
-
-      #     TOKEN=$(echo "$TOKEN_RESPONSE" | jq -r '.value')
-
-      #     PAYLOAD=$(echo "$TOKEN" | cut -d '.' -f 2 | tr '_-' '/+')
-      #     PAYLOAD=$(printf '%s' "$PAYLOAD" | base64 -d 2>/dev/null)
-
-      #     echo "$PAYLOAD" | jq '{sub, aud, repository, repository_id, repository_owner, repository_owner_id, ref}'    
-
 
       # Authenticate to AWS after production environment approval.
       # No long-lived AWS access keys are stored in GitHub secrets.
@@ -235,17 +214,6 @@ jobs:
         with:
           name: terraform-plan
           path: ${{ inputs.working_directory }}
-
-      # Approval immediately before applying the saved plan.
-      - name: Wait for deployment approval
-        uses: trstringer/manual-approval@v1
-        timeout-minutes: 360
-        with:
-          secret: ${{ github.token }}
-          approvers: ${{ vars.APPROVERS }}
-          minimum-approvals: 1
-          issue-title: "Terraform deployment approval"
-          issue-body: "Review the Terraform plan and comment approve or deny."
 
       # Apply the reviewed and approved saved plan.
       - name: Terraform Apply

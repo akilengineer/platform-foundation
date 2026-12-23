@@ -259,6 +259,8 @@ Current implementation details:
 
 Some onboarding steps are still manual. For a new application, the platform's GitHub repository configuration, IAM roles, repository secrets, production environment, and reusable pipeline workflow must be configured before deployment.
 
+The `production` environment must have a required reviewer and allow only the `main` branch. This is the only approval before Terraform applies changes.
+
 A future improvement would be to extend the Scaffolder template to automate more of these onboarding steps.
 
 For a production implementation, authentication, permissions, secrets management, and Backstage hosting would also need to be strengthened.```
