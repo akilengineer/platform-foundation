@@ -131,7 +131,7 @@ openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <own
 - **Actions are pinned** to commit SHAs, so a moved tag can't change the code that runs.
 - **The state bucket** is private, versioned, encrypted and HTTPS-only, and Terraform is blocked from deleting it.
 
-## Known limitations
+## Known limitations (This is an ongoing project)
 
 - Everything runs in one AWS account. Separate accounts per environment would isolate applications better.
 - Route 53, CloudFront and ACM permissions cover the whole account, not just one application's resources.
