@@ -1,272 +1,140 @@
-# Backstage: Self-Service Infrastructure Provisioning
+# platform-foundation
 
-## What is Backstage?
+The shared AWS and CI/CD foundation for my self-service infrastructure platform. It sets up the pieces every application needs, so each application repository doesn't have to build its own:
 
-[Backstage](https://backstage.io/) is an open-source framework originally created by Spotify for building internal developer portals (IDPs).
+- **Terraform state storage** in a private, encrypted S3 bucket.
+- **Keyless AWS sign-in** for GitHub Actions through OIDC. No AWS access keys are stored in GitHub.
+- **IAM roles** for each application, with separate roles for planning and deploying.
+- **Reusable pipelines** that validate, scan, plan and apply Terraform.
+- **A cost alert** through AWS Budgets.
 
-An internal developer portal provides developers with a centralized place to discover software, access documentation, and create new applications using standardized templates.
-
-For this project, Backstage serves as the self-service entry point for provisioning infrastructure on AWS.
-
-Rather than requiring a developer to manually configure Terraform files or go through the process of requesting the infrastructure from the Platform/DevOps team, the developer can use a Backstage template to generate the required infrastructure configuration and submit it to an application repository through a GitHub pull request.
-
-
-## How Backstage Works
-
-This implementation uses two core Backstage capabilities:
-
-- **Software Catalog:** Provides a centralized registry of software components and their associated repositories.
-- **Software Templates (Scaffolder):** Provides a self-service workflow that generates application and infrastructure configuration from predefined templates.
-
-### Provisioning workflow
-
-1. A developer accesses the Backstage portal.
-2. The developer selects the static website template.
-3. Backstage collects the required application information.
-4. The Scaffolder generates Terraform configuration using the predefined template files.
-5. Backstage publishes the generated configuration to a feature branch in the selected GitHub repository.
-6. A pull request is opened for review.
-7. Once merged, the application's GitHub Actions pipeline handles Terraform validation, security scanning, planning, approval, and deployment.
-
-## How Backstage Is Configured
-
-Backstage is composed of a frontend, backend, and plugins. The configuration files determine which integrations, features, and workflows are available.
-
-The following sections explain some of the key files used to configure this implementation.
-
-### 1. app-config.yaml — Main Configuration
-
-`backstage/app-config.yaml` defines how the Backstage instance operates and which external integrations and resources it uses.
-
-**GitHub integration**
-
-The GitHub integration allows Backstage to communicate with GitHub.
-
-```yaml
-integrations:
-  github:
-    - host: github.com
-      token: ${GITHUB_TOKEN}
-```
-
-The GitHub token is supplied through an environment variable rather than being stored directly in the configuration file.
-
-The token is stored in `backstage/.env`, which is excluded from version control through `.gitignore`.
-
-This allows the Scaffolder to publish branches and create pull requests.
-
-**Software Catalog locations**
-
-The catalog configuration tells Backstage where to find software components and templates.
-
-```yaml
-catalog:
-  locations:
-    - type: url
-      target: https://raw.githubusercontent.com/akilengineer/RockPaperScissors/main/catalog-info.yaml
-
-    - type: file
-      target: ../../templates/static-website/template.yml
-      rules:
-        - allow: [Template]
-```
-
-There are two different catalog locations:
-
-- The URL location loads the RockPaperScissors application's `catalog-info.yaml` from GitHub.
-- The file location loads the static website template into Backstage.
-
-The `allow: [Template]` rule ensures that the local file is registered as a template.
-
-**Backend URL reading permissions**
-
-```yaml
-backend:
-  reading:
-    allow:
-      - host: raw.githubusercontent.com
-```
-
-Backstage restricts which external hosts its backend can read from.
-
-Adding `raw.githubusercontent.com` allows the catalog to retrieve the application's catalog definition from GitHub.
-
-**Database and authentication**
-
-For this proof of concept, the configuration uses SQLite in memory and Backstage's guest authentication provider.
-
-```yaml
-backend:
-  database:
-    client: better-sqlite3
-    connection: ':memory:'
-
-auth:
-  providers:
-    guest: {}
-```
-
-This keeps the local development environment simple and avoids requiring an external database or authentication provider.
-
-Guest authentication is appropriate for this single-user proof of concept, but a production implementation would require proper authentication and access controls.
-
-### 2. packages/backend/src/index.ts — Backend Plugins
-
-Backstage uses a plugin-based architecture. The backend entry point registers the plugins responsible for providing the functionality used by the portal.
-
-One particularly important plugin is `plugin-scaffolder-backend-module-github`.
-
-It provides the `publish:github:pull-request` action used by the static website template.
-
-Without this integration, Backstage could generate the Terraform configuration but would not have the GitHub publishing action required to open the pull request.
-
-### 3. templates/static-website/template.yml — Software Template
-
-This file defines the self-service workflow.
-
-It contains two important components:
-
-- Parameters: Define the information collected from the developer.
-- Steps: Define the actions Backstage performs after the form is submitted.
-
-**Input validation and repository selection**
-
-The template uses Backstage's built-in UI fields to provide a more controlled user experience.
-
-```yaml
-application_name:
-  ui:field: EntityNamePicker
-
-repoUrl:
-  ui:field: RepoUrlPicker
-  ui:options:
-    allowedHosts:
-      - github.com
-    allowedOwners:
-      - akilengineer
-```
-
-`EntityNamePicker` validates the application name using Backstage's entity naming conventions.
-
-`RepoUrlPicker` provides a repository selector and restricts repository selection to GitHub repositories owned by the specified GitHub account.
-
-**Step 1: Generate Terraform configuration**
-
-The first Scaffolder action uses `fetch:template`.
-
-```yaml
-- id: fetch-base
-  action: fetch:template
-  input:
-    url: ./content
-    targetPath: terraform
-    templateFileExtension: .nunjucks
-    values:
-      application_name: ${{ parameters.application_name }}
-```
-
-This action takes the contents of `templates/static-website/content/` and generates the Terraform configuration in the application's `terraform/` directory.
-
-The `templateFileExtension: .nunjucks` setting is important.
-
-It tells Backstage to process files ending in `.nunjucks` as templates, replacing their placeholders with the values supplied by the developer.
-
-Other files, such as `main.tf` and `route53.tf`, are copied without modification.
-
-This allows reusable Terraform configuration to remain separate from application-specific values.
-
-**Step 2: Publish a GitHub pull request**
-
-After generating the Terraform configuration, the next action uses `publish:github:pull-request`.
-
-```yaml
-- id: publish-pr
-  action: publish:github:pull-request
-  input:
-    repoUrl: ${{ parameters.repoUrl }}
-    branchName: feature/static-website-${{ parameters.application_name }}
-    targetBranchName: main
-```
-
-This action publishes the generated files to a feature branch and opens a pull request against `main`.
-
-Using a pull request instead of pushing directly to the main branch allows the generated infrastructure configuration to be reviewed before deployment.
-
-It also allows the application's CI/CD pipeline to run its validation and security checks.
-
-### 4. content/ — Terraform Template Files
-
-The `content/` directory contains the Terraform configuration that Backstage generates for each application.
-
-Most Terraform files are copied as-is, while files ending in `.nunjucks` contain application-specific placeholders.
-
-Two important examples are:
-
-**backend.tf.nunjucks**
-
-```hcl
-key          = "${{ values.application_name }}/terraform.tfstate"
-use_lockfile = true
-```
-
-This configures a unique Terraform state key for each application.
-
-For example, an application named `my-website` receives:
-
-```text
-my-website/terraform.tfstate
-```
-
-This keeps application state separated while allowing the applications to use the shared Terraform state infrastructure.
-
-**terraform.tfvars.nunjucks**
-
-```hcl
-application_name = "${{ values.application_name }}"
-domain_name      = "${{ values.domain_name }}"
-```
-
-This file injects application-specific values into the generated Terraform configuration.
-
-The remaining Terraform files reference the shared, versioned Terraform modules maintained in the `terraform-modules` repository.
-
-## How Backstage Connects to the Other Repositories
-
-Backstage is the entry point, but it is only one component of the overall platform.
-
-Each repository has a separate responsibility:
+## Where it fits
 
 | Repository | Responsibility |
 |---|---|
-| `backstage-self-service` | Provides the developer portal and infrastructure templates |
-| `RockPaperScissors` (App repo) | Contains application code, generated Terraform, and application deployment workflows |
-| `terraform-modules` | Maintains reusable, versioned Terraform modules |
-| `platform-foundation` | Provides shared CI/CD workflows, GitHub OIDC/IAM configuration, and foundational AWS setup |
+| **`platform-foundation`** (this one) | State storage, AWS access for GitHub Actions, and shared pipelines |
+| [`terraform-modules`](https://github.com/akilengineer/terraform-modules) | Versioned Terraform modules for S3 and CloudFront |
+| [`backstage-self-service`](https://github.com/akilengineer/backstage-self-service) | Developer portal that generates an application's Terraform as a pull request |
+| [`RockPaperScissors`](https://github.com/akilengineer/RockPaperScissors) | The first application running on the platform |
 
-This separation allows the portal, application infrastructure, reusable modules, and platform automation to evolve independently.
+## Repository structure
 
-## Current Implementation and Limitations
+```text
+platform-foundation/
+├── .github/workflows/
+│   ├── bootstrap-pipeline.yml      # Pipeline for Terraform/Bootstrap
+│   ├── github-roles-pipeline.yml   # Pipeline for Terraform/GitHubRoles
+│   ├── terraform-validate.yml      # Reusable: format and validate
+│   ├── terraform-security.yml      # Reusable: TFLint, Trivy and Gitleaks
+│   └── terraform-deploy.yml        # Reusable: plan and apply
+├── Terraform/
+│   ├── Bootstrap/                  # State bucket, OIDC provider and budget
+│   └── GitHubRoles/                # IAM roles and policies
+├── .tflint.hcl
+└── .trivyignore
+```
 
-This is a proof of concept designed to demonstrate a self-service infrastructure provisioning workflow.
+Bootstrap comes first, because the state bucket and OIDC provider must exist before anything else can use them. GitHubRoles builds on both.
 
-Current implementation details:
+## How a change is deployed
 
-- Backstage runs locally, with the frontend on port `3000` and backend on port `7007`.
-- SQLite runs in memory.
-- Guest authentication is enabled.
-- Permissions use an allow-all policy.
-- GitHub access uses a personal access token supplied through an environment variable.
+```mermaid
+flowchart LR
+    A[Pull request] --> B[Validate and<br/>security scan]
+    B --> C[Merge to main]
+    C --> D[Validate and scan again,<br/>then plan]
+    D --> E{Approve<br/>production}
+    E --> F[Apply the<br/>saved plan]
+```
 
-Some onboarding steps are still manual. For a new application, the platform's GitHub repository configuration, IAM roles, repository secrets, production environment, and reusable pipeline workflow must be configured before deployment.
+1. A pull request runs the validation and security checks.
+2. Merging to `main` runs them again, then creates a Terraform plan with a **read-only** role.
+3. The plan is encrypted and saved. The pipeline waits for approval on the `production` environment.
+4. After approval, the **deploy** role applies exactly the plan that was reviewed.
 
-The `production` environment must have a required reviewer and allow only the `main` branch. This is the only approval before Terraform applies changes.
+Each pipeline runs only when files it covers change. Both can also be started by hand from the **Actions** tab, with a choice of `validate`, `security`, `plan` or `deploy`.
 
-The repository must also have a `PLAN_ENCRYPTION_KEY` secret, passed to the shared deploy workflow. It encrypts the saved Terraform plan between the plan and apply jobs. To create one:
+## Reusable workflows
+
+| Workflow | What it does | Time limit |
+|---|---|---|
+| `terraform-validate.yml` | `terraform fmt` and `terraform validate` | 10 minutes |
+| `terraform-security.yml` | TFLint, Trivy and Gitleaks | 15 minutes |
+| `terraform-deploy.yml` | Plan, then apply when `apply` is `true` | 15 minutes to plan, 60 to apply |
+
+`terraform-deploy.yml` accepts these settings:
+
+| Input | Required | Default |
+|---|---|---|
+| `working_directory` | Yes | |
+| `terraform_version` | No | `1.10.0` |
+| `aws_region` | No | `us-east-1` |
+| `apply` | No | `false` |
+| `var_file` | No | |
+| `oidc_provider_arn` | No | |
+
+| Secret | Required | Purpose |
+|---|---|---|
+| `AWS_ROLE_ARN` | Yes | Deploy role, used only by the apply job |
+| `AWS_PLAN_ROLE_ARN` | No | Read-only role for the plan job. Without it, the plan uses the deploy role |
+| `PLAN_ENCRYPTION_KEY` | Yes | Encrypts the saved plan between the two jobs |
+| `BUDGET_ALERT_EMAIL` | No | Only used by Bootstrap |
+
+## Adding an application
+
+Some steps are still manual.
+
+**1. Add the repository** to `Terraform/GitHubRoles/repository-config.tfvars`. The key must match the repository name exactly, and the role name must look like `github-<name>-deploy-role`:
+
+```hcl
+application = {
+  MyApp = {
+    role_name       = "github-myapp-deploy-role"
+    github_owner_id = "<owner ID>"
+    repository_id   = "<repository ID>"
+  }
+}
+```
+
+To find the two IDs:
+
+```bash
+gh api repos/<owner>/<repository> --jq '{github_owner_id: .owner.id, repository_id: .id}'
+```
+
+Once merged and approved, the pipeline creates a deploy role and a matching plan role.
+
+**2. Create a `production` environment** in the application repository. It must have a required reviewer and allow only the `main` branch. This is the only approval before Terraform applies changes.
+
+**3. Add the secrets** to the application repository: `AWS_ROLE_ARN`, `AWS_PLAN_ROLE_ARN` and `PLAN_ENCRYPTION_KEY`. To create the encryption key:
 
 ```bash
 openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <owner>/<repository>
 ```
 
-A future improvement would be to extend the Scaffolder template to automate more of these onboarding steps.
+**4. Add the pipeline.** Copy [`terraform-pipeline.yml`](https://github.com/akilengineer/RockPaperScissors/blob/main/.github/workflows/terraform-pipeline.yml), `.tflint.hcl` and `.trivyignore` from `RockPaperScissors`, then change the names to match the new application.
 
-For a production implementation, authentication, permissions, secrets management, and Backstage hosting would also need to be strengthened.```
+**5. Use matching names in the application's Terraform.** Its roles can only reach these, so other names fail with `AccessDenied`:
+
+| Resource | Name |
+|---|---|
+| Website bucket | `<repository name in lowercase>-s3` |
+| State key | `<repository name>/...`, in its original case or lowercase |
+
+## Security
+
+- **Short-lived credentials.** GitHub Actions signs in to AWS through OIDC on every run.
+- **Trust is tied to IDs, not names.** Roles check GitHub's numeric owner and repository IDs, so a renamed or recreated repository can't take over a role.
+- **Planning can't change anything.** Plan roles are read-only. Deploy roles work only from the `production` environment.
+- **Applications are separated.** Each role can reach only its own state and its own website bucket.
+- **Plans are encrypted.** A saved plan includes a copy of the Terraform state, and artifacts in a public repository can be downloaded by any signed-in GitHub user.
+- **Actions are pinned** to commit SHAs, so a moved tag can't change the code that runs.
+- **The state bucket** is private, versioned, encrypted and HTTPS-only, and Terraform is blocked from deleting it.
+
+## Known limitations
+
+- Everything runs in one AWS account. Separate accounts per environment would isolate applications better.
+- Route 53, CloudFront and ACM permissions cover the whole account, not just one application's resources.
+- The foundation role can read the state bucket's settings and the budget but not change them, so an administrator must apply those changes to Bootstrap too.
+- Plans run after merging, not on pull requests.
+- Adding an application still takes the manual steps above.
