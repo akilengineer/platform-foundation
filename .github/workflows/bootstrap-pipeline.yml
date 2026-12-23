@@ -113,7 +113,6 @@ jobs:
       working_directory: ${{ vars.TERRAFORM_BOOTSTRAP_DIRECTORY }}
       terraform_version: ${{ vars.TERRAFORM_VERSION || '1.10.0' }}
       aws_region: ${{ vars.AWS_REGION || 'us-east-1' }}
-      budget_alert_email: ${{ vars.BUDGET_ALERT_EMAIL }}
 
       # This repository's Terraform variable file.
       var_file: bootstrap.tfvars
@@ -125,3 +124,4 @@ jobs:
     secrets:
       AWS_ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
       AWS_PLAN_ROLE_ARN: ${{ secrets.AWS_PLAN_ROLE_ARN }}
+      BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}

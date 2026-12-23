@@ -31,12 +31,6 @@ on:
         type: boolean
         default: false
 
-      budget_alert_email:
-        description: Optional email address for AWS Budget alerts
-        required: false
-        type: string
-        default: ""
-
       var_file:
         description: Optional Terraform variable file
         required: false
@@ -49,7 +43,8 @@ on:
         type: string
         default: ""
 
-    # AWS IAM roles used for GitHub OIDC authentication.
+    # AWS IAM roles used for GitHub OIDC authentication, and values that must
+    # be masked in the public run logs.
     secrets:
       AWS_ROLE_ARN:
         description: AWS IAM deploy role ARN, used by the apply job
@@ -58,6 +53,9 @@ on:
         description: >-
           Read-only AWS IAM plan role ARN, used by the plan job. Optional:
           when it is not set, the plan job uses AWS_ROLE_ARN.
+        required: false
+      BUDGET_ALERT_EMAIL:
+        description: Optional email address for AWS Budget alerts
         required: false
 
 permissions:
@@ -127,7 +125,7 @@ jobs:
         shell: bash
         env:
           VAR_FILE: ${{ inputs.var_file }}
-          BUDGET_ALERT_EMAIL: ${{ inputs.budget_alert_email }}
+          BUDGET_ALERT_EMAIL: ${{ secrets.BUDGET_ALERT_EMAIL }}
           OIDC_PROVIDER_ARN: ${{ inputs.oidc_provider_arn }}
           USES_PLAN_ROLE: ${{ secrets.AWS_PLAN_ROLE_ARN != '' }}
         run: |
