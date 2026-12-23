@@ -57,6 +57,12 @@ on:
       BUDGET_ALERT_EMAIL:
         description: Optional email address for AWS Budget alerts
         required: false
+      PLAN_ENCRYPTION_KEY:
+        description: >-
+          Key used to encrypt the saved plan between the plan and apply jobs.
+          Optional for now: when it is not set, the plan is uploaded
+          unencrypted and the run shows a warning.
+        required: false
 
 permissions:
   contents: read
@@ -155,12 +161,30 @@ jobs:
             "${TF_ARGS[@]}" \
             -out=tfplan
 
-      # Upload the saved plan for the apply job.
+      # The saved plan includes a copy of the Terraform state, and artifacts in
+      # a public repository can be downloaded by any signed-in GitHub user.
+      - name: Encrypt Terraform Plan
+        env:
+          PLAN_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$PLAN_KEY" ]; then
+            echo "::warning::PLAN_ENCRYPTION_KEY is not set, so the plan is uploaded unencrypted."
+            exit 0
+          fi
+
+          printf '%s' "$PLAN_KEY" | gpg --batch --pinentry-mode loopback \
+            --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output tfplan.gpg tfplan
+          rm tfplan
+
+      # Upload the saved plan for the apply job. Only one of these files exists.
       - name: Upload Terraform Plan
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: terraform-plan
-          path: ${{ inputs.working_directory }}/tfplan
+          path: |
+            ${{ inputs.working_directory }}/tfplan.gpg
+            ${{ inputs.working_directory }}/tfplan
           retention-days: 1
           if-no-files-found: error
 
@@ -212,6 +236,18 @@ jobs:
         with:
           name: terraform-plan
           path: ${{ inputs.working_directory }}
+
+      # Fails, so nothing is applied, if the key is wrong or the file changed.
+      - name: Decrypt Terraform Plan
+        env:
+          PLAN_KEY: ${{ secrets.PLAN_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$PLAN_KEY" ]; then
+            exit 0
+          fi
+
+          printf '%s' "$PLAN_KEY" | gpg --batch --pinentry-mode loopback \
+            --passphrase-fd 0 --decrypt --output tfplan tfplan.gpg
 
       # Apply the reviewed and approved saved plan.
       - name: Terraform Apply
