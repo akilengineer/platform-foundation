@@ -109,7 +109,7 @@ jobs:
       # Uses the read-only plan role when the caller provides one, so plans
       # can run from any branch without deploy access.
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_PLAN_ROLE_ARN || secrets.AWS_ROLE_ARN }}
           aws-region: ${{ inputs.aws_region }}
@@ -215,7 +215,7 @@ jobs:
       # Authenticate to AWS after production environment approval.
       # No long-lived AWS access keys are stored in GitHub secrets.
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@ff717079ee2060e4bcee96c4779b553acc87447c # v4
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ inputs.aws_region }}
