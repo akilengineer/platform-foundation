@@ -1,0 +1,78 @@
+name: Javascript CD
+
+on:
+  workflow_call:
+    inputs:
+      site_directory:
+        description: Folder containing the app's index.html
+        required: true
+        type: string
+      bucket:
+        description: S3 bucket that holds the website
+        required: true
+        type: string
+      domain:
+        description: Domain name for the website
+        required: true
+        type: string
+      aws_region:
+        description: AWS region for the S3 bucket
+        required: false
+        type: string
+        default: us-east-1
+    secrets:
+      AWS_ROLE_ARN:
+        description: AWS role ARN for deployment
+        required: true
+
+jobs:
+
+  deploy:
+    name: Publish Website
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    environment: production
+
+    permissions:
+      contents: read
+      id-token: write
+
+    env:
+      SITE: ${{ inputs.site_directory }}
+      BUCKET: ${{ inputs.bucket }}
+      DOMAIN: ${{ inputs.domain }}
+
+    steps:
+      - name: Check out the app repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Sign in to AWS
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ inputs.aws_region }}
+
+      - name: Upload to S3
+        run: aws s3 sync "$SITE" "s3://$BUCKET" --delete
+
+      - name: Clear the CloudFront cache
+        run: |
+          id=$(aws cloudfront list-distributions --output text \
+            --query "DistributionList.Items[?Aliases.Items && contains(Aliases.Items, '$DOMAIN')].Id | [0]")
+
+          if [ -z "$id" ] || [ "$id" = "None" ]; then
+            echo "::error::No CloudFront distribution found for $DOMAIN"
+            exit 1
+          fi
+
+          invalidation=$(aws cloudfront create-invalidation --distribution-id "$id" \
+            --paths '/*' --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$id" --id "$invalidation"
+
+      - name: Smoke test
+        run: |
+          curl -fsS --retry 5 --retry-all-errors --max-time 20 \
+            "https://$DOMAIN/" -o "$RUNNER_TEMP/live.html"
+          cmp "$SITE/index.html" "$RUNNER_TEMP/live.html"
