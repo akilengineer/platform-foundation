@@ -5,7 +5,7 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 - **Terraform state storage** in a private, encrypted S3 bucket.
 - **Keyless AWS sign-in** for GitHub Actions through OIDC. No AWS access keys are stored in GitHub.
 - **IAM roles** for each application, with separate roles for planning and deploying.
-- **Reusable pipelines** that validate, scan, plan and apply Terraform.
+- **Reusable pipelines** that validate, scan, plan and apply Terraform, and that test and publish web apps.
 - **A cost alert** through AWS Budgets.
 
 ## Where it fits
@@ -21,6 +21,7 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 
 ```text
 platform-foundation/
+├── .github/dependabot.yml          # Monthly updates for GitHub Actions
 ├── .github/workflows/
 │   ├── lint-workflows.yml          # Checks workflow files on pull requests
 │   ├── bootstrap-pipeline.yml      # Pipeline for Terraform/Bootstrap
@@ -64,6 +65,8 @@ Each pipeline runs only when files it covers change. Both can also be started by
 | `terraform-validate.yml` | `terraform fmt` and `terraform validate` | 10 minutes |
 | `terraform-security.yml` | TFLint, Trivy and Gitleaks | 15 minutes |
 | `terraform-deploy.yml` | Plan, then apply when `apply` is `true` | 15 minutes to plan, 60 to apply |
+| `web-app-checks.yml` | Runs the app's `npm run lint` and `npm test` | 10 minutes |
+| `web-app-deploy.yml` | Uploads the site to S3, clears the CloudFront cache and checks the live page | 15 minutes |
 
 `terraform-deploy.yml` accepts these settings:
 
@@ -82,6 +85,19 @@ Each pipeline runs only when files it covers change. Both can also be started by
 | `AWS_PLAN_ROLE_ARN` | No | Read-only role for the plan job. Without it, the plan uses the deploy role |
 | `PLAN_ENCRYPTION_KEY` | Yes | Encrypts the saved plan between the two jobs |
 | `BUDGET_ALERT_EMAIL` | No | Only used by Bootstrap |
+
+`web-app-checks.yml` has two optional inputs, `working_directory` (default `.`) and `node_version` (default `22`).
+
+`web-app-deploy.yml` needs the `AWS_ROLE_ARN` secret and accepts these settings:
+
+| Input | Required | Default |
+|---|---|---|
+| `site_directory` | Yes | |
+| `bucket` | Yes | |
+| `domain` | Yes | |
+| `aws_region` | No | `us-east-1` |
+
+It waits for approval on the `production` environment. The upload makes the bucket match `site_directory`, so files that are not in that folder are removed from the bucket.
 
 ## Adding an application
 
@@ -124,6 +140,8 @@ openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <own
 | Website bucket | `<repository name in lowercase>-s3` |
 | State key | `<repository name>/...`, in its original case or lowercase |
 
+**6. Add the app pipeline, for a web app.** Copy [`app-pipeline.yml`](https://github.com/akilengineer/RockPaperScissors/blob/main/.github/workflows/app-pipeline.yml) from `RockPaperScissors` and set the folder, bucket and domain. The app needs a `package.json` with `lint` and `test` scripts, and a committed `package-lock.json`. Its Terraform must be applied first, so that the bucket and CloudFront distribution exist.
+
 ## Security
 
 - **Short-lived credentials.** GitHub Actions signs in to AWS through OIDC on every run.
@@ -131,7 +149,7 @@ openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <own
 - **Planning can't change anything.** Plan roles are read-only. Deploy roles work only from the `production` environment.
 - **Applications are separated.** Each role can reach only its own state and its own website bucket.
 - **Plans are encrypted.** A saved plan includes a copy of the Terraform state, and artifacts in a public repository can be downloaded by any signed-in GitHub user.
-- **Actions are pinned** to commit SHAs, so a moved tag can't change the code that runs.
+- **Actions are pinned** to commit SHAs, so a moved tag can't change the code that runs. Dependabot opens a pull request each month when there are new versions.
 - **The state bucket** is private, versioned, encrypted and HTTPS-only, and Terraform is blocked from deleting it.
 
 ## Known limitations (This is an ongoing project)
