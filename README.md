@@ -22,13 +22,14 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 ```text
 platform-foundation/
 ├── .github/workflows/
+│   ├── lint-workflows.yml          # Checks workflow files on pull requests
 │   ├── bootstrap-pipeline.yml      # Pipeline for Terraform/Bootstrap
 │   ├── github-roles-pipeline.yml   # Pipeline for Terraform/GitHubRoles
 │   ├── terraform-validate.yml      # Reusable: format and validate
 │   ├── terraform-security.yml      # Reusable: TFLint, Trivy and Gitleaks
 │   ├── terraform-deploy.yml        # Reusable: plan and apply
 │   ├── web-app-checks.yml          # Reusable: lint and test a web app
-│   └── web-app-deploy.yml          # Reusable: publish a web app (planned)
+│   └── web-app-deploy.yml          # Reusable: publish a web app
 ├── Terraform/
 │   ├── Bootstrap/                  # State bucket, OIDC provider and budget
 │   └── GitHubRoles/                # IAM roles and policies
