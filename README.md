@@ -22,7 +22,7 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 ```text
 platform-foundation/
 ├── .github/workflows/
-│   ├── pr-checks.yml               # Checks every pull request
+│   ├── lint-workflows.yml          # Checks workflow files on pull requests
 │   ├── bootstrap-pipeline.yml      # Pipeline for Terraform/Bootstrap
 │   ├── github-roles-pipeline.yml   # Pipeline for Terraform/GitHubRoles
 │   ├── terraform-validate.yml      # Reusable: format and validate
@@ -50,12 +50,12 @@ flowchart LR
     E --> F[Apply the<br/>saved plan]
 ```
 
-1. Every pull request lints the workflows, and validates and scans both Terraform folders.
+1. A pull request runs the validation and security checks.
 2. Merging to `main` runs them again, then creates a Terraform plan with a **read-only** role.
 3. The plan is encrypted and saved. The pipeline waits for approval on the `production` environment.
 4. After approval, the **deploy** role applies exactly the plan that was reviewed.
 
-After a merge, each pipeline runs only when files it covers change. Both can also be started by hand from the **Actions** tab, with a choice of `validate`, `security`, `plan` or `deploy`.
+Each pipeline runs only when files it covers change. Both can also be started by hand from the **Actions** tab, with a choice of `validate`, `security`, `plan` or `deploy`.
 
 ## Reusable workflows
 
