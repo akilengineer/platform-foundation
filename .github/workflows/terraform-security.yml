@@ -30,13 +30,13 @@ jobs:
     steps:
       # Retrieve the repository containing the Terraform configuration.
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # Install TFLint for Terraform linting.
       - name: Setup TFLint
-        uses: terraform-linters/setup-tflint@6e87008f9dd1fe3e34e66aca6c97b4a69f72a7f4
+        uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
 
       # Initialize any plugins configured in .tflint.hcl.
       - name: Initialize TFLint
@@ -50,7 +50,7 @@ jobs:
 
       # Scan Terraform configuration for infrastructure misconfigurations.
       - name: Run Trivy IaC scan
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: config
           scan-ref: ${{ inputs.working_directory }}
