@@ -22,13 +22,14 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 ```text
 platform-foundation/
 ├── .github/workflows/
+│   ├── pr-checks.yml               # Checks every pull request
 │   ├── bootstrap-pipeline.yml      # Pipeline for Terraform/Bootstrap
 │   ├── github-roles-pipeline.yml   # Pipeline for Terraform/GitHubRoles
 │   ├── terraform-validate.yml      # Reusable: format and validate
 │   ├── terraform-security.yml      # Reusable: TFLint, Trivy and Gitleaks
 │   ├── terraform-deploy.yml        # Reusable: plan and apply
 │   ├── web-app-checks.yml          # Reusable: lint and test a web app
-│   └── web-app-deploy.yml          # Reusable: publish a web app (planned)
+│   └── web-app-deploy.yml          # Reusable: publish a web app
 ├── Terraform/
 │   ├── Bootstrap/                  # State bucket, OIDC provider and budget
 │   └── GitHubRoles/                # IAM roles and policies
@@ -49,12 +50,12 @@ flowchart LR
     E --> F[Apply the<br/>saved plan]
 ```
 
-1. A pull request runs the validation and security checks.
+1. Every pull request lints the workflows, and validates and scans both Terraform folders.
 2. Merging to `main` runs them again, then creates a Terraform plan with a **read-only** role.
 3. The plan is encrypted and saved. The pipeline waits for approval on the `production` environment.
 4. After approval, the **deploy** role applies exactly the plan that was reviewed.
 
-Each pipeline runs only when files it covers change. Both can also be started by hand from the **Actions** tab, with a choice of `validate`, `security`, `plan` or `deploy`.
+After a merge, each pipeline runs only when files it covers change. Both can also be started by hand from the **Actions** tab, with a choice of `validate`, `security`, `plan` or `deploy`.
 
 ## Reusable workflows
 
