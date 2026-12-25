@@ -26,7 +26,9 @@ platform-foundation/
 │   ├── github-roles-pipeline.yml   # Pipeline for Terraform/GitHubRoles
 │   ├── terraform-validate.yml      # Reusable: format and validate
 │   ├── terraform-security.yml      # Reusable: TFLint, Trivy and Gitleaks
-│   └── terraform-deploy.yml        # Reusable: plan and apply
+│   ├── terraform-deploy.yml        # Reusable: plan and apply
+│   ├── web-app-checks.yml          # Reusable: lint and test a web app
+│   └── web-app-deploy.yml          # Reusable: publish a web app (planned)
 ├── Terraform/
 │   ├── Bootstrap/                  # State bucket, OIDC provider and budget
 │   └── GitHubRoles/                # IAM roles and policies
