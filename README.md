@@ -6,6 +6,7 @@ The shared AWS and CI/CD foundation for my self-service infrastructure platform.
 - **Keyless AWS sign-in** for GitHub Actions through OIDC. No AWS access keys are stored in GitHub.
 - **IAM roles** for each application, with separate roles for planning and deploying.
 - **Reusable pipelines** that validate, scan, plan and apply Terraform, and that test and publish web apps.
+- **An AI agent** that turns a GitHub issue into a pull request, but can't approve, merge or deploy it.
 - **A cost alert** through AWS Budgets.
 
 ## Where it fits
@@ -30,7 +31,8 @@ platform-foundation/
 │   ├── terraform-security.yml      # Reusable: TFLint, Trivy and Gitleaks
 │   ├── terraform-deploy.yml        # Reusable: plan and apply
 │   ├── web-app-checks.yml          # Reusable: lint and test a web app
-│   └── web-app-deploy.yml          # Reusable: publish a web app
+│   ├── web-app-deploy.yml          # Reusable: publish a web app
+│   └── ai-agent.yml                # Reusable: turn an issue into a pull request
 ├── Terraform/
 │   ├── Bootstrap/                  # State bucket, OIDC provider and budget
 │   └── GitHubRoles/                # IAM roles and policies
@@ -67,6 +69,7 @@ Each pipeline runs only when files it covers change. Both can also be started by
 | `terraform-deploy.yml` | Plan, then apply when `apply` is `true` | 15 minutes to plan, 60 to apply |
 | `web-app-checks.yml` | Runs the app's `npm run lint` and `npm test` | 10 minutes |
 | `web-app-deploy.yml` | Uploads the site to S3, clears the CloudFront cache and checks the live page | 15 minutes |
+| `ai-agent.yml` | Claude makes the change described in an issue, then the agent opens a pull request | 15 minutes to write, 5 to open |
 
 `terraform-deploy.yml` accepts these settings:
 
@@ -98,6 +101,24 @@ Each pipeline runs only when files it covers change. Both can also be started by
 | `aws_region` | No | `us-east-1` |
 
 It waits for approval on the `production` environment. The upload makes the bucket match `site_directory`, so files that are not in that folder are removed from the bucket.
+
+## AI agent
+
+`ai-agent.yml` keeps the AI and the key that can push code in separate jobs:
+
+1. **Write the Change.** Claude reads the issue and edits files. This job can only read the repository, and Claude has no terminal or web access. The result is saved as a patch.
+2. **Check and Open Pull Request.** This job has no AI in it. It stops if the patch changes anything outside the allowed folder. Otherwise, it signs in as the agent's GitHub App and opens a pull request.
+
+It has one required input, `allowed_directory`: the only folder the agent may change.
+
+An application needs these before it can use the agent:
+
+- **A GitHub App** installed on the repository, with read and write access to Contents and Pull requests, and no access to Workflows.
+- **An `agent` environment** that allows only the `main` branch, with the `AGENT_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` secrets and the `AGENT_CLIENT_ID` variable.
+- **A ruleset on `main`** that requires passing checks and approval from a code owner, and a `CODEOWNERS` file. Without these, the agent could merge its own pull requests.
+- **An `agent` label** and a workflow that starts the agent. Copy [`agent-pipeline.yml`](https://github.com/akilengineer/RockPaperScissors/blob/main/.github/workflows/agent-pipeline.yml) from `RockPaperScissors`. It must pass both secrets by name, or they arrive empty.
+
+[`gate-tests.yml`](https://github.com/akilengineer/RockPaperScissors/blob/main/.github/workflows/gate-tests.yml) in `RockPaperScissors` uses the agent's own account to check that these limits hold.
 
 ## Adding an application
 
@@ -150,6 +171,7 @@ openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <own
 - **Applications are separated.** Each role can reach only its own state and its own website bucket.
 - **Plans are encrypted.** A saved plan includes a copy of the Terraform state, and artifacts in a public repository can be downloaded by any signed-in GitHub user.
 - **Actions are pinned** to commit SHAs, so a moved tag can't change the code that runs. Dependabot opens a pull request each month when there are new versions.
+- **The AI agent is limited by permissions, not only by its prompt.** It has no AWS access, can't edit workflows and can't approve its own work.
 - **The state bucket** is private, versioned, encrypted and HTTPS-only, and Terraform is blocked from deleting it.
 
 ## Known limitations (This is an ongoing project)
@@ -158,4 +180,5 @@ openssl rand -base64 32 | tr -d '\n' | gh secret set PLAN_ENCRYPTION_KEY -R <own
 - Route 53, CloudFront and ACM permissions cover the whole account, not just one application's resources.
 - The foundation role can read the state bucket's settings and the budget but not change them, so an administrator must apply those changes to Bootstrap too.
 - Plans run after merging, not on pull requests.
+- The AI agent signs in to Claude with a stored token from a personal plan. Short-lived credentials would be safer.
 - Adding an application still takes the manual steps above.
